@@ -1,0 +1,250 @@
+{
+ "captured_at_commit": "bac3e09",
+ "readers": {
+  "extract_call": {
+   "1": {
+    "known_topics": [],
+    "lines": [
+     "Kenta Mori leaves the harbor town at dawn.",
+     "Aya follows him to the old gate  ",
+     "",
+     "The gate keeper warns them."
+    ],
+    "name_vocabulary": [
+     "at",
+     "aya",
+     "dawn",
+     "follows",
+     "gate",
+     "harbor",
+     "him",
+     "keeper",
+     "kenta",
+     "leaves",
+     "mori",
+     "old",
+     "the",
+     "them",
+     "to",
+     "town",
+     "warns"
+    ]
+   },
+   "2": {
+    "known_topics": [],
+    "lines": [
+     "At the gate, Aya meets the archivist Sato.",
+     "Sato hands Kenta a sealed letter",
+     "Kenta",
+     "Mori hides it."
+    ],
+    "name_vocabulary": [
+     "a",
+     "archivist",
+     "at",
+     "aya",
+     "dawn",
+     "follows",
+     "gate",
+     "hands",
+     "harbor",
+     "hides",
+     "him",
+     "it",
+     "keeper",
+     "kenta",
+     "leaves",
+     "letter",
+     "meets",
+     "mori",
+     "old",
+     "sato",
+     "sealed",
+     "the",
+     "them",
+     "to",
+     "town",
+     "warns"
+    ]
+   },
+   "3": {
+    "known_topics": [],
+    "lines": [
+     "The letter names the ‘Silver Order’.",
+     "",
+     "  Aya suspects the archivist.",
+     "A storm closes the road."
+    ],
+    "name_vocabulary": [
+     "a",
+     "archivist",
+     "at",
+     "aya",
+     "closes",
+     "dawn",
+     "follows",
+     "gate",
+     "hands",
+     "harbor",
+     "hides",
+     "him",
+     "it",
+     "keeper",
+     "kenta",
+     "leaves",
+     "letter",
+     "meets",
+     "mori",
+     "names",
+     "old",
+     "order",
+     "road",
+     "sato",
+     "sealed",
+     "silver",
+     "storm",
+     "suspects",
+     "the",
+     "them",
+     "to",
+     "town",
+     "warns"
+    ]
+   },
+   "4": {
+    "known_topics": [],
+    "lines": [
+     "Next time: the Silver Order arrives."
+    ],
+    "name_vocabulary": [
+     "a",
+     "archivist",
+     "arrives",
+     "at",
+     "aya",
+     "closes",
+     "dawn",
+     "follows",
+     "gate",
+     "hands",
+     "harbor",
+     "hides",
+     "him",
+     "it",
+     "keeper",
+     "kenta",
+     "leaves",
+     "letter",
+     "meets",
+     "mori",
+     "names",
+     "next",
+     "old",
+     "order",
+     "road",
+     "sato",
+     "sealed",
+     "silver",
+     "storm",
+     "suspects",
+     "the",
+     "them",
+     "time",
+     "to",
+     "town",
+     "warns"
+    ]
+   }
+  },
+  "extract_lines": {
+   "1": [
+    "Kenta Mori leaves the harbor town at dawn.",
+    "Aya follows him to the old gate  ",
+    "",
+    "The gate keeper warns them."
+   ],
+   "2": [
+    "At the gate, Aya meets the archivist Sato.",
+    "Sato hands Kenta a sealed letter",
+    "Kenta",
+    "Mori hides it."
+   ],
+   "3": [
+    "The letter names the ‘Silver Order’.",
+    "",
+    "  Aya suspects the archivist.",
+    "A storm closes the road."
+   ],
+   "4": [
+    "Next time: the Silver Order arrives."
+   ]
+  },
+  "fandom_evidence": {
+   "1": [
+    "Kenta Mori leaves the harbor town at dawn.",
+    "Aya follows him to the old gate  ",
+    "The gate keeper warns them."
+   ],
+   "2": [
+    "At the gate, Aya meets the archivist Sato.",
+    "Sato hands Kenta a sealed letter",
+    "Kenta",
+    "Mori hides it."
+   ],
+   "3": [
+    "The letter names the ‘Silver Order’.",
+    "  Aya suspects the archivist.",
+    "A storm closes the road."
+   ],
+   "4": [
+    "Next time: the Silver Order arrives."
+   ]
+  },
+  "materialize_name_source_prose": [
+   [
+    1,
+    "Kenta Mori leaves the harbor town at dawn.\nAya follows him to the old gate  \n\nThe gate keeper warns them."
+   ],
+   [
+    2,
+    "At the gate, Aya meets the archivist Sato.\nSato hands Kenta a sealed letter\nKenta\nMori hides it."
+   ],
+   [
+    3,
+    "The letter names the ‘Silver Order’.\n\n  Aya suspects the archivist.\nA storm closes the road."
+   ],
+   [
+    4,
+    "Next time: the Silver Order arrives."
+   ]
+  ],
+  "process_source_prose": [
+   [
+    1,
+    "Kenta Mori leaves the harbor town at dawn.\nAya follows him to the old gate  \n\nThe gate keeper warns them."
+   ],
+   [
+    2,
+    "At the gate, Aya meets the archivist Sato.\nSato hands Kenta a sealed letter\nKenta\nMori hides it."
+   ],
+   [
+    3,
+    "The letter names the ‘Silver Order’.\n\n  Aya suspects the archivist.\nA storm closes the road."
+   ],
+   [
+    4,
+    "Next time: the Silver Order arrives."
+   ]
+  ],
+  "reveal_evidence": [
+   [
+    "Sato",
+    2
+   ],
+   [
+    "Silver Order",
+    3
+   ]
+  ]
+ }
+}

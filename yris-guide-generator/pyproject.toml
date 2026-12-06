@@ -1,0 +1,107 @@
+[project]
+name = "yris-guide-generator"
+version = "0.1.0"
+description = "애니메이션 가이드 생성 파이프라인 — DAG 러너·잡 오케스트레이션 (SDD 정본: yris-docs/story/FDH-9)"
+requires-python = ">=3.12"
+# 오케스트레이션 공통 기반은 표준 라이브러리만으로 동작한다(결정론 슬라이스).
+# 실 DB 접속(PostgresJobStore)은 optional-dependency `pg`로 분리 — 코어·테스트는 psycopg 불요.
+dependencies = [
+    "jsonschema>=4.20",
+]
+
+[project.optional-dependencies]
+# 프로덕션 PG 접속 어댑터에서만 필요. `uv sync --extra pg` 또는 `uv pip install .[pg]`.
+# yoyo-migrations: 태스크 시작 시 스키마 자가 적용(orchestration.migrate) — PG 접속과 동행.
+pg = ["psycopg[binary]>=3.2", "yoyo-migrations>=9.0"]
+# 게시 승격 DynamoDB 어댑터(contracts.promotion.BotoDynamoTarget)에서만 필요.
+# `uv sync --extra dynamodb`. 기본 테스트는 InMemoryDynamoTarget(결정적)이라 boto3 불요.
+dynamodb = ["boto3>=1.34"]
+# 실 외부 호출 배선에서만 필요 — 소스 HTTP 트랜스포트(adapters.http)·Gemini 클라이언트(llm.gemini)·
+# Langfuse export(observability.langfuse). 결정적 스위트는 픽스처 트랜스포트라 httpx 불요.
+http = ["httpx>=0.28"]
+# 캐릭터 이미지 S3 적재(pipeline.collect.image_store_s3)에서만 필요 — `pg`·`dynamodb`와 같은 관례.
+s3 = ["boto3>=1.34"]
+
+[project.scripts]
+# 단일 엔트리(RunTask command/로컬 공용).
+run-job = "orchestration.cli:main"
+# 골든셋 홀드아웃 재채점 — 잡이 아니라 심판 자신을 재는 자리(모델·프롬프트 변경 시 수동 실행).
+rescore-holdout = "evalset.rescore_cli:main"
+# 파생이 끝난 회차의 결정적 자막 사실 재처리 — 규칙을 고친 뒤 운영 회차에 반영할 때(LLM 0, 기본 dry-run).
+rescan-subtitle = "pipeline.rescan_cli:main"
+# 단조 병합에 막힌 이름 정책 행 하나의 근거 열만 비운다 — 재처리 쓰기 뒤, 넓은 범위 잡 전에(기본 dry-run).
+reset-reveal-basis = "pipeline.rescan_cli:reset_main"
+# 받아들인 자막 줄거리 판의 활성을 내려 다음 잡이 지금 규칙으로 다시 만들게 한다(LLM 0, 기본 dry-run).
+retract-synopsis = "pipeline.synopsis_cli:main"
+
+[dependency-groups]
+# uv가 `uv run`/`uv sync`에서 기본 포함하는 개발 의존.
+dev = [
+    "pytest>=8.3",
+    # Eval 러너는 케이스 파일을 YAML로 로드한다(2b Q1 — 케이스당
+    # YAML 1파일). 러너는 dev/CI 도구(`uv run pytest -m eval`)라 프로덕션 런타임 의존이 아니라
+    # dev 그룹에 둔다 — 파이프라인 코어·프로덕션 wheel은 PyYAML 불요.
+    "pyyaml>=6.0.3",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = [
+    "lexicon",
+    "orchestration",
+    "observability",
+    "gates",
+    "llm",
+    "contracts",
+    "pipeline",
+    "adapters",
+    "registry",
+    "harness",
+    "evalset",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# ⓘ 유닛 테스트 규약(+ unittest-convention 확정분):
+#  - verbosity_assertions = 2 : dict/dataclass 비교 절단 방지(값 `1`이면 여전히 잘린다).
+#  - assert 스타일 = pytest bare assert 단일. `python -O` 실행 금지(rewriting 미적용 assert가
+#    통째로 제거돼 테스트가 초록으로 통과 — 게이팅 회귀 층 사고). 실행 명령은 항상 `uv run pytest`.
+verbosity_assertions = 2
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+    "pg: 실 PostgreSQL 접속이 필요한 적합성 테스트(YRIS_TEST_PG_DSN 미설정 시 skip).",
+    "dynamodb: 실 DynamoDB Local 엔드포인트가 필요한 적합성 테스트(YRIS_TEST_DYNAMODB_ENDPOINT 미설정 시 skip).",
+    # Eval 러너 단일 진입(결정적 테스트와 마커로 분리). `uv run pytest -m eval`이
+    # 누적 Eval셋(evalset/cases/**) 파라미터화 실행·기준선 비교·회귀 게이트를 돈다.
+    # 러너 자체의 결정적 테스트(tests/test_eval_*.py, 케이스 1~32)는 이 마커 없이 `uv run pytest`.
+    "eval: 누적 Eval셋 회귀 게이트 실행(FDH-96 러너 — 파이프라인 검사기·judge import 재사용).",
+]
+
+[tool.ruff]
+target-version = "py312"
+# 한글 주석·docstring(CJK 코드포인트) 밀도를 고려한 스캐폴드 표준(전 슬라이스 상속).
+line-length = 110
+src = ["orchestration", "observability", "gates", "llm", "contracts", "evalset", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PL", "RUF"]
+ignore = [
+    "PLR2004", # 테스트의 매직 넘버(회차 번호 등)는 의도적.
+    "RUF001", # 한글 주석의 유사 문자 경고 비활성.
+    "RUF002",
+    "RUF003",
+    "PLR0913", # 저장소 포트 메서드는 명시 kwargs가 계약(도메인 본질) — 인자 수 제한 부적용.
+    "PLC0415", # 지연 import 의도적(optional dep psycopg·순환 회피 dag/StepStatus).
+    "UP042",   # `(str, Enum)`은 JSON value 직렬화 관행 — StrEnum 강제 안 함.
+    "PLR0911", # 검증 분기(파라미터·전이)의 다중 return 허용.
+    "PLR0912", # 상동(분기 수).
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLR0913", "PLR2004", "S101"]
+# 실 위키텍스트 스냅샷 — 원문 줄 길이가 데이터의 일부라 줄바꿈으로 고칠 수 없다.
+"tests/support/ko_roster_fixtures.py" = ["E501"]

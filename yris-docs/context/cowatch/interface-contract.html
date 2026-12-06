@@ -1,0 +1,1117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>같이보기 공통 인터페이스 계약</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f5f7f9; --surface:#ffffff; --ink:#1b2230; --muted:#5d6675; --line:#dbe0e7;
+  --accent:#0f6e56; --accent-ink:#0b5a46; --accent-soft:#e1f0ea; --accent-line:#a9d4c4;
+  --warn:#a04d15; --warn-soft:#fbeee3; --warn-line:#e8c3a5;
+  --ask:#6b4ba1; --ask-soft:#efe9f8; --ask-line:#cbbde6;
+  --code-bg:#eceff3; --nav-bg:#eef1f4; --quote-bg:#f0f2f5;
+  --shadow:0 1px 2px rgba(20,30,40,.06), 0 8px 24px -16px rgba(20,30,40,.25);
+  --display:"Gowun Batang","Apple SD Gothic Neo","Malgun Gothic",serif;
+  --body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1317; --surface:#161b21; --ink:#e6e9ee; --muted:#98a2b0; --line:#2a323c;
+    --accent:#4cc4a2; --accent-ink:#8adfc6; --accent-soft:#12302a; --accent-line:#245b4b;
+    --warn:#e2955f; --warn-soft:#37241a; --warn-line:#6a4128;
+    --ask:#b9a2e6; --ask-soft:#26203a; --ask-line:#4a3d6d;
+    --code-bg:#1d242c; --nav-bg:#12171d; --quote-bg:#1a2027;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1317; --surface:#161b21; --ink:#e6e9ee; --muted:#98a2b0; --line:#2a323c;
+  --accent:#4cc4a2; --accent-ink:#8adfc6; --accent-soft:#12302a; --accent-line:#245b4b;
+  --warn:#e2955f; --warn-soft:#37241a; --warn-line:#6a4128;
+  --ask:#b9a2e6; --ask-soft:#26203a; --ask-line:#4a3d6d;
+  --code-bg:#1d242c; --nav-bg:#12171d; --quote-bg:#1a2027;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.72;-webkit-font-smoothing:antialiased}
+a{color:var(--accent-ink);text-decoration:none;border-bottom:1px solid var(--accent-line)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code{font-family:var(--mono);font-size:.86em;background:var(--code-bg);padding:.1em .38em;border-radius:4px}
+pre{margin:0;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;font-family:var(--mono);font-size:.82rem;line-height:1.55}
+pre code{background:none;padding:0;font-size:inherit}
+pre.mermaid{background:var(--surface);font-family:var(--body);font-size:.85rem}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.3;text-wrap:balance;margin:0}
+h1{font-size:2rem;letter-spacing:-.01em}
+h2{font-size:1.5rem}
+h3{font-size:1.1rem}
+h4{font-size:.98rem;font-family:var(--body);font-weight:700}
+p{margin:0}
+ul,ol{margin:0;padding-left:1.3em}
+li{margin:.22em 0}
+li::marker{color:var(--muted)}
+.shell{max-width:1160px;margin:0 auto;padding-block:32px 96px;padding-inline:20px;display:grid;grid-template-columns:232px minmax(0,1fr);gap:44px;align-items:start}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);font-size:.85rem}
+nav.toc .toc-title{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+nav.toc ol{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:2px}
+nav.toc a{display:block;padding:5px 10px;border:0;border-left:2px solid var(--line);color:var(--muted);line-height:1.4}
+nav.toc a:hover{color:var(--ink);border-left-color:var(--accent)}
+nav.toc a .n{font-family:var(--mono);font-size:.74rem;color:var(--muted);margin-right:.45em}
+main{min-width:0;display:flex;flex-direction:column;gap:56px}
+header.doc{display:flex;flex-direction:column;gap:14px;padding-bottom:24px;border-bottom:1px solid var(--line)}
+header.doc .kicker{font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink);font-weight:500}
+header.doc .lede{font-size:1rem;color:var(--muted);max-width:66ch}
+header.doc .meta{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:.84rem;color:var(--muted)}
+header.doc .meta b{color:var(--ink);font-weight:500}
+.draft{display:inline-block;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--warn);background:var(--warn-soft);border:1px solid var(--warn-line);padding:2px 10px;border-radius:999px}
+section{display:flex;flex-direction:column;gap:18px;scroll-margin-top:24px}
+section > .sec-head{display:flex;flex-direction:column;gap:4px}
+section > .sec-head .num{font-family:var(--mono);font-size:.78rem;color:var(--accent-ink);letter-spacing:.06em}
+.prose{max-width:72ch;display:flex;flex-direction:column;gap:10px}
+/* 카드: 정의 먼저 */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;scroll-margin-top:24px}
+.card .ch{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--nav-bg)}
+.card .ch .k{font-family:var(--mono);font-size:.78rem;color:var(--accent-ink)}
+.card .ch h3{margin-right:auto}
+.card .cb{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.lbl{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.use{border-left:3px solid var(--line);padding:6px 12px;font-size:.9rem;color:var(--ink)}
+.use b{color:var(--muted);font-weight:500;margin-right:.4em}
+details.why{border:1px solid var(--accent-line);border-radius:8px;background:var(--accent-soft)}
+details.why summary{cursor:pointer;padding:8px 14px;font-size:.86rem;font-weight:700;color:var(--accent-ink);list-style:none;display:flex;gap:8px;align-items:center}
+details.why summary::before{content:"▸";transition:transform .15s}
+details.why[open] summary::before{transform:rotate(90deg)}
+details.why .in{padding:2px 14px 12px;font-size:.9rem;display:flex;flex-direction:column;gap:8px}
+.ask{border-left:3px solid var(--ask);background:var(--ask-soft);padding:8px 14px;border-radius:0 8px 8px 0;font-size:.9rem}
+.ask b{color:var(--ask);margin-right:.4em}
+.note{border-left:3px solid var(--warn);background:var(--warn-soft);padding:8px 14px;border-radius:0 8px 8px 0;font-size:.9rem}
+.note b{color:var(--warn);margin-right:.4em}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.86rem;line-height:1.5}
+th,td{padding:7px 11px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-weight:700;background:var(--nav-bg);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td:first-child{white-space:nowrap}
+td code{white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two > div{min-width:0;display:flex;flex-direction:column;gap:6px}
+.tag{display:inline-block;font-family:var(--mono);font-size:.7rem;padding:1px 8px;border-radius:999px;background:var(--code-bg);color:var(--muted)}
+.tag.b{background:#e6eefb;color:#2b4a8a}
+.tag.c{background:#fbe9ef;color:#8a2b4a}
+.tag.a{background:var(--accent-soft);color:var(--accent-ink)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tag.b{background:#1c2a44;color:#9db7ea} :root:not([data-theme="light"]) .tag.c{background:#3a1c28;color:#ea9db7}}
+:root[data-theme="dark"] .tag.b{background:#1c2a44;color:#9db7ea}
+:root[data-theme="dark"] .tag.c{background:#3a1c28;color:#ea9db7}
+.paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.paths > div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.9rem;display:flex;flex-direction:column;gap:6px}
+.flows{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.flows figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0;overflow-x:auto;cursor:zoom-in}
+.flows figure:hover{border-color:var(--accent-line)}
+.flows figure:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.flows pre.mermaid svg{max-width:100%;height:auto}
+.flows figcaption{font-size:.84rem;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.flows figcaption .hint{font-size:.76rem;color:var(--accent-ink)}
+/* 라이트박스 */
+.lightbox[hidden]{display:none} .lightbox{position:fixed;inset:0;z-index:50;background:rgba(10,14,18,.72);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);cursor:zoom-out}
+.lightbox .lb-inner{position:relative;background:var(--surface);color:var(--ink);border-radius:12px;box-shadow:var(--shadow);max-width:min(1700px,96vw);max-height:92vh;width:100%;overflow:auto;padding:44px 20px 20px;cursor:default}
+.lightbox .lb-close{position:absolute;top:10px;right:12px;font:inherit;font-size:.86rem;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--nav-bg);color:var(--ink);cursor:pointer}
+.lightbox .lb-close:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lightbox .lb-body svg{display:block;width:100%;height:auto;max-width:none !important}
+.lightbox .lb-body pre{white-space:pre-wrap}
+.lightbox .lb-cap{margin-top:12px;font-size:.9rem;color:var(--muted)}
+details.hist{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+details.hist summary{cursor:pointer;padding:9px 14px;font-weight:700;font-size:.9rem;list-style:none}
+details.hist .in{padding:0 14px 12px;font-size:.88rem}
+.asks li{margin:.35em 0}
+@media (max-width:900px){
+  .shell{grid-template-columns:1fr;gap:28px;padding-block:20px 72px}
+  nav.toc{position:static}
+  nav.toc ol{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:6px}
+  nav.toc a{white-space:nowrap;border-left:0;border-bottom:2px solid var(--line);padding:4px 8px}
+  .two,.flows{grid-template-columns:1fr}
+  h1{font-size:1.6rem}
+}
+</style>
+
+<div class="shell">
+<nav class="toc" aria-label="목차">
+  <div class="toc-title">목차</div>
+  <ol>
+    <li><a href="#glance"><span class="n">0</span>계약 한눈에</a></li>
+    <li><a href="#common"><span class="n">1</span>공통 규약</a></li>
+    <li><a href="#identity"><span class="n">2</span>① 사용자 식별</a></li>
+    <li><a href="#access"><span class="n">3</span>② 방 접근 권한</a></li>
+    <li><a href="#room"><span class="n">4</span>③ 방 정보·이벤트</a></li>
+    <li><a href="#bridge"><span class="n">5</span>서버 간 브리지</a></li>
+    <li><a href="#from-b"><span class="n">6</span>B와 주고받는 것</a></li>
+    <li><a href="#with-c"><span class="n">7</span>C와의 접점</a></li>
+    <li><a href="#fixtures"><span class="n">8</span>예시 데이터</a></li>
+    <li><a href="#stubs"><span class="n">9</span>대체 구현</a></li>
+    <li><a href="#change"><span class="n">10</span>변경 절차</a></li>
+    <li><a href="#asks"><span class="n">11</span>확인 요청</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="doc">
+  <div class="kicker">yris · 같이보기 4차 · FDH-220 공통 인터페이스</div>
+  <h1>같이보기 공통 인터페이스 계약</h1>
+  <div><span class="draft">팀 검토용</span></div>
+  <p class="lede">A(방·접속·권한)가 B(작품·동기화·확장)와 C(채팅·모더레이션)에게 내주는 계약, B와 주고받는 계약, 셋이 함께 지키는 규약. 각 절은 <strong>정의 → 사용 예 → 왜(접힘) → 확인 요청</strong> 순서다. 스펙만 읽으려면 접힌 상자를 열지 않아도 된다. 보라색 확인 요청은 담당자 답이 필요한 항목이며 §11에 모여 있다.</p>
+  <div class="meta">
+    <span>작성 <b>김민우</b></span>
+    <span>기준일 <b>2026-09-29</b></span>
+    <span>선행 <b>같이보기 실시간 설계 결정록 · 연결 구조 검토</b></span>
+    <span>대상 티켓 <b>FDH-220 (P-00)</b></span>
+<span>정본 <b>yris-docs/context/cowatch/interface-contract.html</b> · 수정은 PR</span>
+  </div>
+</header>
+
+<!-- ─── 0 계약 한눈에 ─── -->
+<section id="glance">
+  <div class="sec-head"><span class="num">0</span><h2>계약 한눈에</h2></div>
+
+  <div class="tbl"><table>
+    <thead><tr><th>종류</th><th>표면</th><th>소유</th><th>절</th></tr></thead>
+    <tbody>
+      <tr><td>REST</td><td><code>POST /v1/rooms</code> · <code>POST /v1/rooms/{id}/join</code> · <code>GET /v1/rooms/{id}</code> · <code>GET /v1/participations</code> · <code>GET /v1/visitors/rooms</code> · <code>POST /v1/rooms/{id}/kick</code></td><td><span class="tag a">A</span></td><td><a href="#s4-2">4-2</a></td></tr>
+      <tr><td>REST</td><td><code>GET /v1/cowatch/titles</code> · <code>GET /v1/cowatch/titles/{id}</code> · <code>GET /v1/rooms/{id}/sync</code></td><td><span class="tag b">B</span></td><td><a href="#s6-1">6-1</a> · <a href="#s6-2">6-2</a></td></tr>
+      <tr><td>REST</td><td><code>GET /v1/rooms/{id}/messages</code> · <code>POST /v1/rooms/{id}/messages/{messageId}/reports</code> · <code>GET</code>·<code>PUT /v1/chat/settings/cleanbot</code> · <code>GET</code>·<code>PUT /v1/rooms/{id}/chat-settings</code> · <code>GET /v1/blocked-users</code> · <code>PUT /v1/blocked-users/{userId}</code> · <code>POST /v1/rooms/{id}/mutes</code></td><td><span class="tag c">C</span></td><td><a href="#s7-1">7-1</a></td></tr>
+      <tr><td>WebSocket</td><td><code>wss://{host}/ws</code> · CONNECT 헤더 <code>Authorization</code>·<code>heart-beat</code>·<code>x-client</code> · CONNECTED <code>user-name</code></td><td><span class="tag a">A</span></td><td><a href="#s1-5">1-5</a></td></tr>
+      <tr><td>STOMP 목적지</td><td><code>/app/rooms/{id}/room|sync|chat</code> · <code>/topic/rooms/{id}/room|sync|chat</code> · <code>/user/queue/errors</code> · <code>/user/queue/room</code></td><td><span class="tag a">A</span> <span class="tag b">B</span> <span class="tag c">C</span></td><td><a href="#s1-4">1-4</a></td></tr>
+      <tr><td>자바 인터페이스</td><td><code>RoomAccess</code> · <code>PresenceQuery</code> · <code>RoomEventBus</code> · <code>DisplayNameResolver</code> · 유틸 <code>StompFrames</code>·<code>Destinations</code>·<code>ConnectionInfo</code>·<code>StompErrors</code>·<code>InterceptorOrder</code></td><td><span class="tag a">A</span></td><td><a href="#s3-1">3-1</a> · <a href="#s3-5">3-5</a> · <a href="#s5-1">5-1</a> · <a href="#s2-3">2-3</a> · <a href="#s6-3">6-3</a></td></tr>
+      <tr><td>자바 인터페이스</td><td><code>ChatDelivery</code> (A 브리지가 부르고 C가 구현)</td><td><span class="tag c">C</span></td><td><a href="#s5-1">5-1</a> · <a href="#s5-2">5-2</a></td></tr>
+      <tr><td>자바 인터페이스</td><td><code>CatalogClient</code> · <code>SyncStateProvider</code></td><td><span class="tag b">B</span></td><td><a href="#s6-1">6-1</a> · <a href="#s6-2">6-2</a></td></tr>
+      <tr><td>서버 안 이벤트</td><td>A 발행: <code>RoomCreated</code> · <code>HostChanged</code> · <code>MemberKicked</code> · <code>RoomEnded</code> · <code>RoomJoined</code>. B 발행: <code>EpisodeChanged</code> · <code>EpisodeCompleted</code> (ApplicationEvent)</td><td><span class="tag a">A</span> <span class="tag b">B</span></td><td><a href="#s3-3">3-3</a> · <a href="#s6-3">6-3</a></td></tr>
+      <tr><td>클라이언트 이벤트</td><td><code>room.viewer-count</code> · <code>room.host-changed</code> · <code>room.member-kicked</code> · <code>room.ended</code> · <code>you-were-kicked</code> · <code>sync.*</code>. 채팅은 봉투 없는 원소 배열(<a href="#s7-1">7-1</a>)</td><td><span class="tag a">A</span> <span class="tag b">B</span> <span class="tag c">C</span></td><td><a href="#s4-4">4-4</a></td></tr>
+      <tr><td>오류</td><td>ProblemDetail(REST) · <code>/user/queue/errors</code>(STOMP) · 슬러그 표 · 종료 코드 표</td><td><span class="tag a">A</span></td><td><a href="#s1-3">1-3</a> · <a href="#s3-4">3-4</a></td></tr>
+      <tr><td>브로커</td><td>익스체인지 <code>cowatch.rooms</code> · 키 <code>room.{id}</code> · <code>control.room.{id}</code></td><td><span class="tag a">A</span></td><td><a href="#s5-2">5-2</a></td></tr>
+      <tr><td>대체 구현</td><td>프로파일 <code>stub</code> · <code>POST /stub/tokens</code> · <code>POST /stub/rooms/{id}/host|kick|end</code> · <code>POST /stub/reset</code></td><td><span class="tag a">A</span></td><td><a href="#s9-1">9-1</a></td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="paths">
+    <div><div class="lbl">B(영표)라면</div><p>규약 <a href="#s1-3">1-3</a>·<a href="#s1-4">1-4</a>·<a href="#s1-5">1-5</a>, 핸들러 인자 <a href="#s2-2">2-2</a>, 권한 <a href="#s3-1">3-1</a>, 수명 이벤트 <a href="#s3-3">3-3</a>, 접속 조회 <a href="#s3-5">3-5</a>, 스냅샷 <a href="#s4-1">4-1</a>, 인계 <a href="#s4-3">4-3</a>, 봉투 <a href="#s4-4">4-4</a>, 발행 <a href="#s5-1">5-1</a>, B가 제공할 것 <a href="#from-b">6</a>, stub <a href="#s9-1">9-1</a>.</p></div>
+    <div><div class="lbl">C(의현)라면</div><p>규약 <a href="#s1-3">1-3</a>·<a href="#s1-4">1-4</a>, 식별 <a href="#s2-2">2-2</a>·<a href="#s2-3">2-3</a>, 권한 <a href="#s3-1">3-1</a>, 수명 이벤트 <a href="#s3-3">3-3</a>, 스냅샷 <a href="#s4-1">4-1</a>, 봉투 <a href="#s4-4">4-4</a>, 발행 <a href="#s5-1">5-1</a>, Sync 상태 <a href="#s6-2">6-2</a>, C 접점 <a href="#s7-1">7-1</a>, stub <a href="#s9-1">9-1</a>.</p></div>
+    <div><div class="lbl">웹(민우)이라면</div><p>REST <a href="#s4-2">4-2</a>(비회원 로비는 <code>/v1/visitors/</code>), 인계 <a href="#s4-3">4-3</a>, 작품 조회 <a href="#s6-1">6-1</a>, 오류 <a href="#s1-3">1-3</a>.</p></div>
+  </div>
+
+  <div class="flows">
+    <figure>
+      <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant W as 웹
+  participant X as 확장 패널
+  participant CO as core-api
+  participant A as cowatch-api
+  W->>X: sendMessage ping (화면이 뜰 때 미리)
+  X-->>W: {installed, protocolVersion}
+  Note over W: 클릭 — 없음·버전 다름이면 입장하지 않고 설치 안내(FDH-234)
+  W->>A: POST /v1/rooms/{id}/join
+  A-->>W: 방 스냅샷 (거절이면 웹이 안내하고 끝)
+  W->>X: sendMessage open-room {roomId, ottUrl} (클릭 후 5초 안)
+  Note over X: 핸들러에서 기다림 없이 넷플릭스 탭을 정해 그 탭에 sidePanel.open
+  X->>CO: POST /auth/refresh (쿠키)
+  CO-->>X: accessToken
+  X->>A: POST /v1/rooms/{id}/join (멱등)
+  Note over A: 동기: 자격 검사 → Redis 참여 생성(Lua) → 스냅샷 조립
+  A-->>X: 스냅샷 (subscribe·me·sync) ── 응답 끝
+  rect rgba(15,110,86,0.10)
+    Note over A: 비동기: RoomJoined 리스너가 RDS 참여 이력 INSERT
+  end
+  X->>A: /ws CONNECT (Authorization, heart-beat)
+  A-->>X: CONNECTED (user-name)
+  X->>A: SUBSCRIBE /user/queue/errors, /user/queue/room
+  X->>A: SUBSCRIBE /topic/rooms/{id}/room·sync·chat
+  Note over A: 로컬 구독 등록 → 바인딩 room.{id} · control.room.{id} → 접속 등록(Redis)·시청자 수
+  Note over A: 참여 재확인(requireMember) — 실패면 등록·바인딩 참조·접속 등록을 되돌리고 거절 통지(끝난 방은 그 세션에 room.ended). 연결은 유지
+  A-->>X: RECEIPT (receipt 헤더가 있으면, 단순 브로커 등록 뒤)
+      </pre>
+      <figcaption><span>① 입장. 확장 확인은 미리, 입장 판정은 웹, 확장은 넘겨받자마자 넷플릭스 탭과 그 탭의 패널을 연다. 응답은 Redis 참여 생성까지, 이력 INSERT는 그 뒤 비동기. 구독 확인(RECEIPT)은 바인딩과 참여 재확인까지 끝난 뒤.</span><span class="hint">클릭하면 크게</span></figcaption>
+    </figure>
+    <figure>
+      <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant X1 as 클라(서버1)
+  participant S1 as 서버1
+  participant MQ as RabbitMQ
+  participant S2 as 서버2
+  participant X2 as 클라(서버2)
+  participant D as DynamoDB
+  X1->>S1: SEND /app/rooms/{id}/chat (x-request-id)
+  Note over S1: 동기: A 인터셉터(구독 중?) → C 핸들러 — 입력 검증 → 멱등·도배 스크립트(Redis) → messageId 발급 ── 핸들러 끝
+  rect rgba(15,110,86,0.10)
+    S1-)D: PutItem (비동기, 수신 스레드는 기다리지 않음)
+    D--)S1: 성공
+    Note over S1: 저장 성공 콜백에서 RoomEventBus.publish
+  end
+  S1->>MQ: room.{id} {domain: chat}
+  MQ-->>S1: 되받기
+  MQ-->>S2: 전달
+  Note over S1,S2: 받는 서버마다 ChatDelivery → C가 방별 100ms 묶음
+  S1-->>X1: MESSAGE /topic/rooms/{id}/chat (원소 배열)
+  S2-->>X2: MESSAGE /topic/rooms/{id}/chat (원소 배열)
+      </pre>
+      <figcaption><span>② 채팅 한 건. 저장 성공을 확인한 뒤 방송하고, 수신 스레드는 저장을 기다리지 않는다. 발신 서버도 브로커에서 되받고, 받는 서버에서 C가 방별로 100ms 모아 봉투 없는 배열로 보낸다.</span><span class="hint">클릭하면 크게</span></figcaption>
+    </figure>
+    <figure>
+      <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant H as 방장 클라
+  participant S1 as 서버1
+  participant R as Redis
+  participant MQ as RabbitMQ
+  participant S2 as 서버2
+  participant V as 대상(서버2 접속)
+  H->>S1: POST /v1/rooms/{id}/kick {userId}
+  S1->>R: ① 참여 제거 + kicked 표시 (Lua 원자)
+  rect rgba(15,110,86,0.10)
+    Note over S1: MemberKicked 리스너 — RDS 기록은 비동기로 넘기고 room.member-kicked는 바로 방송
+    S1->>MQ: room.{id} room.member-kicked
+  end
+  Note over S1: ② 서버1에 있는 대상 연결의 그 방 구독은 브로커 없이 바로 거둠
+  S1->>MQ: ② control.room.{roomId} 구독 회수 (대상 userId)
+  MQ-->>S1: 발행 확인 (상한 약 150ms, 넘거나 nack이면 5xx)
+  S1-->>H: 200 ── 응답 끝 (회수 실패면 5xx, 강퇴 표시는 유지 — 다시 보내면 회수만 다시)
+  MQ-->>S2: control
+  Note over S2: 대상 연결들에서 그 방 구독을 거둠(연결 유지)
+  S2-->>V: /user/queue/room you-were-kicked
+      </pre>
+      <figcaption><span>③ 강퇴. 핵심 행위는 참여 제거와 그 방 구독 회수 명령 둘. 연결은 닫지 않는다. 기록·방송은 이벤트로, 방송은 응답 전에 나간다.</span><span class="hint">클릭하면 크게</span></figcaption>
+    </figure>
+    <figure>
+      <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant X as 방장 클라
+  participant B as B 핸들러(서버1)
+  participant A as A 리스너(서버1, 비동기)
+  participant R as Redis
+  participant MQ as RabbitMQ
+  X->>B: SEND /app/rooms/{id}/sync (완료 보고)
+  Note over B: 동기: 상태 갱신 → EpisodeCompleted 발행 ── 핸들러 끝
+  B-)A: EpisodeCompleted(roomId, episode, syncVersion)
+  rect rgba(15,110,86,0.10)
+    Note over A: 비동기 리스너 (@Async, 멱등)
+    A->>R: 완료 회차와 range.end 비교
+    alt 종료 회차
+      Note over A: RoomLifecycle.end(EPISODE_COMPLETED) — RDS ENDED(동기), 멱등
+      A->>R: 방 키 삭제
+      Note over A: ApplicationEvent RoomEnded
+      A->>MQ: control.room.{id} 종료 (room.ended 본문 동봉)
+      Note over MQ: 받은 서버가 room.ended를 보낸 뒤 그 방 구독을 거둠
+    else 중간 회차
+      Note over A: 무시 (B가 sync.episode-changed로 다음 회차 진행)
+    end
+  end
+      </pre>
+      <figcaption><span>④ 회차 완료. B는 이벤트만 발행하고, A가 비동기로 방 수명을 판단한다.</span><span class="hint">클릭하면 크게</span></figcaption>
+    </figure>
+  </div>
+
+  <div class="prose">
+    <p>표기: <span class="tag a">A</span> <span class="tag b">B</span> <span class="tag c">C</span>는 소유. 초록 접힘 상자는 <em>왜</em>, 보라는 <em>확인 요청</em>, 주황은 <em>주의</em>. 이 계약이 기대는 결정은 결정록의 다섯 가지다(WebSocket + STOMP, 서버 간 RabbitMQ 브리지, REST/STOMP 분담과 참여·접속 분리, 시크릿 공유 인증, Redis 접속 상태·RDS 기록).</p>
+  </div>
+</section>
+
+<!-- ─── 1 ─── -->
+<section id="common">
+  <div class="sec-head"><span class="num">1</span><h2>공통 규약</h2></div>
+
+  <div class="card" id="s1-1">
+    <div class="ch"><span class="k">1-1</span><h3>식별자</h3><span class="tag a">A</span></div>
+    <div class="cb">
+      <div class="tbl"><table>
+        <thead><tr><th>이름</th><th>형식</th><th>발급</th><th>예</th></tr></thead>
+        <tbody>
+          <tr><td><code>userId</code></td><td>UUID 문자열 (core <code>users.uid</code>, v7)</td><td>core</td><td><code>0192b3c4-5d6e-7f80-9a1b-2c3d4e5f6a7b</code></td></tr>
+          <tr><td><code>roomId</code></td><td><code>r_</code> + UUID v7 32자</td><td>cowatch (방 생성 시)</td><td><code>r_0192b3c45d6e7f809a1b2c3d4e5f6a7c</code></td></tr>
+          <tr><td><code>connectionId</code></td><td>STOMP 세션 id(스프링이 만드는 무작위 UUID 36자)</td><td>cowatch (CONNECT 시). 서버 여러 대에서 유일</td><td><code>3f2b8c1e-4d5a-4e6f-9a0b-1c2d3e4f5a6b</code></td></tr>
+          <tr><td><code>eventId</code></td><td><code>e_</code> + UUID v7 32자. 봉투마다 하나</td><td>발행 서버</td><td><code>e_0192b3c4…</code></td></tr>
+          <tr><td><code>messageId</code></td><td><code>m_</code> + UUID v7 32자. 채팅 한 건마다. 영속·신고·차단의 키</td><td>C 서버 (수신 시. 클라이언트 값 무시)</td><td><code>m_0192b3c4…</code></td></tr>
+          <tr><td><code>cowatchTitleId</code></td><td>정수. 같이보기 작품 ID(TMDB 작품 하나)</td><td>B (어드민이 수집할 때)</td><td><code>12</code></td></tr>
+          <tr><td>회차 참조</td><td><code>{cowatchEpisodeId, season, episode}</code>. ID는 같이보기 회차, 번호는 어드민이 정한 시즌·화(기본은 TMDB 시즌·화, 표시·범위 순서용). 번호는 어드민이 고치면 바뀌고 ID는 그대로다</td><td>B (어드민이 수집할 때)</td><td><code>{"cowatchEpisodeId":525,"season":1,"episode":25}</code></td></tr>
+          <tr><td><code>hostVersion</code></td><td>방장 변경마다 +1</td><td>A</td><td><code>3</code></td></tr>
+          <tr><td><code>memberVersion</code></td><td>참여자 목록 버전. 첫 알림 전 0, 목록 변화분이나 방장 변경을 알릴 때마다 +1. 서버 저장소가 비었다 다시 채워지면 그때의 시각(ms) 기반 값에서 다시 시작해 옛 값보다 늘 크다(<a href="#s4-4">4-4</a>)</td><td>A</td><td><code>52</code></td></tr>
+          <tr><td><code>syncVersion</code></td><td>기준 동기화 상태를 받아들인 Redis 시각(ms). 이전 값 이하이면 이전 값 + 1. 값이 곧 그 상태를 받아들인 때이고, Redis를 잃고 다시 만든 상태에서도 줄지 않는다(<a href="#s3-3">3-3</a>)</td><td>B</td><td><code>1790769600123</code> (2026-09-30T12:00:00.123Z)</td></tr>
+        </tbody>
+      </table></div>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in">
+        <p>사용자는 core의 외부 식별자를 그대로 쓴다. cowatch에 사용자 테이블이 없고 토큰의 <code>sub</code>가 이 값이라 변환 지점이 0이다. 방 ID는 추측 불가여야 비번방 링크가 새지 않고, v7이라 생성 시각 순 정렬이 공짜다.</p>
+        <p><strong>방 단위 전역 순번은 두지 않는다.</strong> 여러 서버가 동시에 발행하면 순번 발급 순서와 브로커 도착 순서가 어긋나 "작은 번호는 버림" 규칙이 정상 메시지를 잃게 하고, 발급용 Redis 호출이 채팅마다 붙어 결정 1의 "전파는 MQ, 상태는 Redis" 분리가 깨진다. 중복 제거는 <code>eventId</code>·<code>messageId</code>로, 순서가 필요한 도메인은 자기 버전으로 처리한다.</p>
+      </div></details>
+    </div>
+  </div>
+
+  <div class="card" id="s1-2">
+    <div class="ch"><span class="k">1-2</span><h3>시각·문자열·열거값</h3><span class="tag a">A</span></div>
+    <div class="cb">
+      <ul>
+        <li>시각은 ISO-8601 UTC(<code>2026-09-19T12:00:00.120Z</code>). 이벤트 시각은 봉투 <code>at</code>(서버 시각) 하나만. 클라이언트가 보낸 시각은 저장·표시에 쓰지 않는다. 채팅 실시간 원소는 예외 — 봉투가 없고 시각은 <code>messageId</code>(UUID v7)에서 꺼낸다(<a href="#s7-1">7-1</a>).</li>
+        <li>열거값은 와이어에서 문자열. 닫힌 enum 스키마 금지. 모르는 값·필드는 무시.</li>
+        <li>JSON은 camelCase. 없는 값은 생략이 아니라 <code>null</code>. 채팅 실시간 원소만 예외 — 한 글자 키, 기본값·빈 값은 생략(<a href="#s7-1">7-1</a>).</li>
+        <li>작품명은 <code>{"ko": …, "en": …}</code> 객체다. 두 값 모두 nullable이고, 없는 언어는 채우지 않고 <code>null</code> 그대로 보낸다. 작품명이 나가는 모든 곳(방 스냅샷·방 요약·로비 작품 후보·실시간 이벤트·서버 안 인터페이스·확장)이 같은 모양이다. 웹·확장은 같은 규칙으로 고른다 — 표시 언어 값 → 다른 언어 값 → 「작품 정보 없음」(빈 문자열은 없는 값으로 본다).</li>
+        <li>이미지 필드(<code>…Url</code>, 예: <code>coverAssetUrl</code>)는 서버가 CDN 주소를 붙인 절대 URL이고 nullable이다. 클라이언트는 그대로 그린다. S3 키(<code>…AssetKey</code>)는 서버 안 인터페이스에만 오가고 클라이언트 응답에는 싣지 않는다.</li>
+      </ul>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>팀 API 규칙(시간 UTC, enum은 문자열)을 따른다. 값 추가가 클라이언트 breaking change가 되지 않게 하려는 것이다. <code>null</code> 명시는 스냅샷에서 "아직 없음"과 "모름"을 구분하기 위해서다.</p><p>작품명을 두 언어 객체로 보내고 고르기를 클라이언트에 두는 것은 core 읽음 이력 API의 선례를 따른 것이다 — 서버가 요청 언어를 받아 하나로 줄이면 웹과 확장이 같은 작품을 다른 이름으로 그릴 수 있다. 이미지를 절대 URL로 주는 것은 팀 API 규칙(서버가 CDN 주소를 붙인다)이다.</p></div></details>
+    </div>
+  </div>
+
+  <div class="card" id="s1-3">
+    <div class="ch"><span class="k">1-3</span><h3>오류 형식과 연결 종료 코드</h3><span class="tag a">A</span></div>
+    <div class="cb">
+      <div class="two">
+        <div><div class="lbl">REST · ProblemDetail</div><pre><code>{
+  "type": "not-a-member",
+  "title": "방 참여자가 아닙니다",
+  "status": 403,
+  "detail": "r_0192b3c4… 방에 입장하지 않았습니다",
+  "instance": "/v1/rooms/r_0192b3c4…/kick"
+}</code></pre></div>
+        <div><div class="lbl">STOMP · /user/queue/errors</div><pre><code>{
+  "type": "not-host",
+  "title": "방장만 할 수 있습니다",
+  "status": 403,
+  "detail": "동기화 제어는 방장 전용입니다",
+  "destination": "/app/rooms/r_0192b3c4…/sync",
+  "requestId": "c9f2"
+}</code></pre></div>
+      </div>
+      <ul>
+        <li>SEND에 <code>x-request-id</code>를 실으면 오류 본문에 <code>requestId</code>로 돌려준다. 도메인은 확장 필드(<code>retryAfterMs</code>, <code>currentHostVersion</code>)를 더할 수 있다.</li>
+        <li>CONNECT 실패 신호는 STOMP ERROR 프레임 하나. 헤더 <code>message</code>에 슬러그, 본문에 위 STOMP JSON(<code>destination</code>·<code>requestId</code>는 null). 종료 코드는 스프링 기본 <strong>1002</strong>.</li>
+        <li>클라이언트는 CONNECT 직후 <code>/user/queue/errors</code>와 <code>/user/queue/room</code>을 먼저 구독한다.</li>
+        <li>서버 한 대가 동시에 처리하는 HTTP 요청이 상한에 닿으면 어느 REST 경로(B·C 포함)든 기다리지 않고 <code>503</code> <code>server-busy</code>(ProblemDetail)로 곧바로 돌려준다. 실시간 연결의 수신·송신 몫을 남기려는 것이고, WebSocket 연결 요청은 세지 않는다. 클라이언트는 다른 5xx처럼 다룬다.</li>
+      </ul>
+      <div class="tbl"><table>
+        <thead><tr><th>종료 코드</th><th>뜻</th><th>클라이언트 동작</th></tr></thead>
+        <tbody>
+          <tr><td><code>1002</code> + ERROR</td><td>CONNECT 거부 / 하트비트 타임아웃</td><td><code>unauthenticated</code>면 재발급 후 재접속. ERROR 본문 없으면 즉시 재접속</td></tr>
+          <tr><td><code>1008</code></td><td>서버 보호 — 종료 사유 <code>frame-rate-exceeded</code>(수신 속도 초과가 이어짐) · <code>too-many-connections</code>(한 서버에서 같은 사용자 연결이 [비공개]개를 넘어 가장 오래된 연결을 닫음)</td><td>재접속 안 함, 안내</td></tr>
+          <tr><td><code>1001</code> · <code>1012</code></td><td>서버 종료·재시작</td><td>즉시 재접속(지터 0~2초)</td></tr>
+          <tr><td>그 외(<code>1006</code>·<code>4500</code> 등)</td><td>네트워크. <code>4500</code>은 스프링이 서버 송신 한도 초과·첫 메시지 시간 초과에 쓰는 코드</td><td>선형 3~5초 재접속</td></tr>
+        </tbody>
+      </table></div>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>프론트가 오류 처리를 한 벌만 갖게 형식을 통일했다. 종료 코드 표가 있어야 확장의 재접속 정책을 어느 경우에 켜고 끌지 정할 수 있고, stompjs는 자동 재접속이 기본이라 1008에서 명시적으로 꺼야 한다. 방 단위 강퇴·종료는 연결을 닫지 않으므로 종료 코드가 아니라 <code>/user/queue/room</code> 알림으로 온다(<a href="#s1-4">1-4</a>). 4401을 두지 않는 이유는 스프링이 CONNECT 실패를 항상 1002로 닫기 때문이다(인터셉터에서 종료 코드를 정할 수 없음).</p></div></details>
+    </div>
+  </div>
+
+  <div class="card" id="s1-4">
+    <div class="ch"><span class="k">1-4</span><h3>목적지, 인터셉터, 한 연결 여러 방</h3><span class="tag a">A</span></div>
+    <div class="cb">
+      <div class="tbl"><table>
+        <thead><tr><th>접두어</th><th>방향</th><th>소유</th><th>인터셉터가 강제</th></tr></thead>
+        <tbody>
+          <tr><td><code>/app/rooms/{roomId}/room</code></td><td>클라→서버</td><td>A</td><td>이 연결이 그 방을 구독 중. 예약 목적지 — 지금 핸들러가 없어 보내도 무시한다</td></tr>
+          <tr><td><code>/app/rooms/{roomId}/sync</code></td><td>클라→서버</td><td>B</td><td>위와 같음 (방장 여부는 B 핸들러)</td></tr>
+          <tr><td><code>/app/rooms/{roomId}/chat</code></td><td>클라→서버</td><td>C</td><td>위와 같음 (도배는 C 핸들러가 입력 검증 뒤 판정, 채금은 C 인터셉터 — <a href="#s7-1">7-1</a>)</td></tr>
+          <tr><td><code>/topic/rooms/{roomId}/room|sync|chat</code></td><td>서버→구독자</td><td>A·B·C</td><td>참여자(Redis 참여 기록)만. 이 연결이 이미 방 [비공개]개를 구독 중이면 새 방은 거부</td></tr>
+          <tr><td><code>/user/queue/errors</code> · <code>/user/queue/room</code></td><td>서버→본인</td><td>A</td><td>인증만</td></tr>
+          <tr><td><strong>그 외 전부</strong></td><td>–</td><td>–</td><td>거부(<code>invalid-destination</code>). <code>/queue/**</code>·<code>/topic/**</code> 직접 구독 금지, <code>/user/</code> 접두어만 개인 큐</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><strong>한 STOMP 연결은 방 여러 개를 구독한다(최대 [비공개]).</strong> 방마다 목적지 셋(<code>room</code>·<code>sync</code>·<code>chat</code>)을 구독하고 개인 큐와 함께 한 연결 위에 다중화된다. 상한을 넘는 방의 SUBSCRIBE는 <code>connection-room-limit-reached</code>로 거절하고 연결은 유지한다. 확장은 패널이 방의 넷플릭스 탭마다 따로 떠서 방마다 연결 하나를 쓴다(FDH-234 SD-22). 한 서버에서 같은 사용자 연결이 [비공개]개를 넘으면 가장 오래된 연결을 1008로 닫는다(<a href="#s1-3">1-3</a>). 목적지 하나에는 구독 id 하나만 둔다 — 이미 구독 중인 방 목적지나 개인 큐를 다른 구독 id로 다시 SUBSCRIBE하면 <code>invalid-destination</code>으로 거절하고(연결 유지), 같은 id로 같은 목적지를 다시 SUBSCRIBE하면 기존 구독을 대체한다. 쓰고 있는 구독 id로 다른 목적지를 SUBSCRIBE해도 <code>invalid-destination</code>이다. 재접속 없이 id나 목적지를 바꿔 다시 구독하려면 먼저 UNSUBSCRIBE한다.</li>
+        <li><strong>방 구독 거두기.</strong> 강퇴·방 종료·참여 재확인 실패·감사(<a href="#s5-2">5-2</a>)는 연결을 닫지 않고 서버가 그 세션의 그 방 구독(목적지 셋)만 지운다. 알림은 강퇴 <code>you-were-kicked</code>, 종료 <code>room.ended</code>다 — 방 전체 종료는 방 토픽으로, 한 세션만 거둘 때는 그 세션 <code>/user/queue/room</code>으로(<a href="#s4-4">4-4</a>). 거둔 뒤 그 방 목적지로 온 SEND는 버리고 통지한다. 클라이언트는 알림을 받으면 그 방 구독을 정리하고, 남은 방이 없으면 연결을 닫아도 된다.</li>
+        <li><strong>위반 처리.</strong> CONNECT 위반만 예외 → ERROR + 종료. SUBSCRIBE·SEND 위반은 프레임을 버리고(null 반환) 그 세션에만 <code>/user/queue/errors</code>로 통지. 연결 유지. 헬퍼 <code>StompErrors.sendToSession(sessionId, problemDetail)</code>.</li>
+        <li><strong>서버 보호.</strong> 연결마다 수신 프레임을 초당 [비공개](순간 [비공개])까지 받는다. 넘친 프레임은 버리고 <code>frame-rate-exceeded</code>로 통지하고(초당 1회까지), 넘침이 [비공개]초 넘게 이어지거나 극단 속도면 1008로 닫는다. 하트비트도 이 한도에 센다 — 넘치면 통지 없이 버리고 지속·극단 넘침은 1008. 협상된 클라이언트 송신 간격은 10초라 정상 클라이언트는 닿지 않는다. A의 <code>RATE_LIMIT</code> 인터셉터가 하고, ACCESS가 버리는 프레임도 세도록 ACCESS 앞에 둔다.</li>
+        <li><strong>등록.</strong> <code>WebSocketMessageBrokerConfigurer</code>는 A의 한 클래스만. 인터셉터 순번은 <code>InterceptorOrder.AUTH=0 | RATE_LIMIT=50 | ACCESS=100</code>이고, B·C의 <code>ChannelInterceptor</code> 빈은 ACCESS 뒤(100 초과)에 <code>@Order</code>로 둔다. 스프링은 인바운드 인터셉터를 <code>@Order</code>로 정렬하지 않으므로 A의 설정이 인터셉터 빈을 순번대로 받아 그 순서로 등록한다. 인터셉터 안에서는 <code>StompFrames.userId(message)</code>·<code>StompFrames.sessionId(message)</code>·<code>Destinations.roomId(dest)</code>.</li>
+        <li><strong>SEND 검사는 로컬 구독 표.</strong> 이 연결이 그 방을 구독 중이 아니면(강퇴·종료로 거둔 뒤 포함) 버리고 <code>not-a-member</code>로 통지한다. Redis 참여 기록은 SUBSCRIBE 시점에만(처리 순서는 아래). 이후 참여 변화는 제어 메시지가 로컬 구독을 정리하고, 제어 메시지를 놓친 서버는 주기 감사로 정리한다(<a href="#s5-2">5-2</a>).</li>
+        <li><strong>방 목적지 SUBSCRIBE 처리 순서.</strong> ① 방 수·참여 검사(이 연결의 새 방이면 [비공개]개 미만인지, Redis 참여 기록) → ② 로컬 구독 표 등록 → ③ 브리지 바인딩 확보(<code>room.{roomId}</code> · <code>control.room.{roomId}</code>, <a href="#s5-2">5-2</a>. 이미 있으면 그대로, 새로 만들면 브로커 확인까지 기다린다) → 접속 등록(시청자 수·참여자 목록의 원천) → ④ 참여 재확인(<code>requireMember</code>) → ⑤ 프레임에 <code>receipt</code> 헤더가 있으면 RECEIPT. ①이 실패하면 <code>/user/queue/errors</code>로 그 슬러그를 통지한다(끝난 방 <code>room-ended</code>·없는 방 <code>room-not-found</code> 포함). ④가 실패하면 등록·바인딩 참조·접속 등록을 되돌리고 SUBSCRIBE 거절과 같이 처리한다 — 강퇴·비참여면 거절 통지, 끝난 방·없는 방이면 그 세션 <code>/user/queue/room</code>으로 <code>room.ended</code>(바인딩 전에 나간 종료 명령을 놓친 구독이다). 어느 쪽이든 연결은 유지한다. RECEIPT는 A 인터셉터가 스프링 단순 브로커가 그 구독을 자기 구독 표에 올린 <em>뒤</em>에 보낸다(그 사이 강퇴·종료로 거둬진 구독이면 곧바로 지우고 RECEIPT를 보내지 않는다) — 단순 브로커는 SUBSCRIBE에 RECEIPT를 보내지 않고, 인터셉터의 전송 전 단계(<code>preSend</code>)에서 보내면 브로커 등록보다 앞서 그 사이 메시지가 빠질 수 있다. 브로커(RabbitMQ)가 끊겼거나 ③의 확인이 1초 안에 오지 않으면 더 기다리지 않고 받고 RECEIPT도 보낸다 — 이 동안 다른 서버발 실시간 전달은 보장하지 않으며, 브로커가 돌아오면 재선언 뒤 감사가 놓친 명령을 닫는다(정비·장애 중 실시간 정지 수용 — ARCH-FDH-253). Redis 일시 장애 때는 구독 확인(RECEIPT)이 늦을 수 있고, 그동안 그 방으로 보낸 SEND는 <code>not-a-member</code>로 거절될 수 있다 — 서버가 그 SUBSCRIBE를 스스로 다시 처리하므로 클라이언트는 다시 구독하지 않아도 된다.</li>
+      </ul>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in">
+        <p>"이 사용자가 이 방 참여자인가"를 한 지점에서 판정하면 B의 동기화 제어와 C의 채팅이 같은 권한 기준을 탄다. 스프링의 개인 큐는 내부적으로 <code>/queue/errors-user{세션id}</code>로 바뀌어 내장 브로커에 들어가므로, 기본 거부가 없으면 남의 세션 큐를 직접 구독할 수 있다.</p>
+        <p>한 연결 여러 방은 방마다 연결·하트비트·TLS를 늘리지 않기 위해서다. 강퇴·종료는 스프링 단순 브로커의 구독 표에서 그 방 구독만 지운다(<code>SimpleBrokerMessageHandler.getSubscriptionRegistry().unregisterSubscription</code> — spring-messaging 7.0.8 공개 API). 연결을 닫으면 같은 연결의 다른 방까지 끊긴다. 방 수·연결 수·수신 속도 상한은 한 연결·한 사용자가 서버 자원을 독차지하지 못하게 하는 것이고, 정상 사용(확장은 방마다 연결 하나, 방 [비공개]개까지)과는 부딪히지 않는다. 인터셉터 위반을 버리고 통지하는 이유는 스프링이 인바운드 인터셉터 예외를 ERROR + 연결 종료로 바꾸기 때문이다. 목적지 위반 한 번에 연결이 끊기고 다른 탭까지 영향받는 것을 막아야 한다(도배는 인터셉터가 아니라 C 핸들러가 판정한다). SEND마다 Redis를 보면 채팅마다 Redis 읽기가 붙어 결정 1의 취지를 해친다.</p>
+        <p>SUBSCRIBE 처리 순서의 ③·④는 두 틈을 막는다. 첫째, RECEIPT는 "이제부터 이 방 메시지를 실시간으로 빠짐없이 받는다"는 보증이고 클라이언트는 이것을 받은 뒤 최근 50개를 조회한다(<a href="#s7-1">7-1</a>). 로컬 등록만 보고 보내면 다른 서버에서 조회 뒤·바인딩 전에 발행된 메시지가 조회에도 실시간에도 없어 유실된다. 이 서버에 그 방 첫 접속자가 들어와 바인딩을 새로 만들 때만 생겨 서버 한 대 시험에서는 드러나지 않는다. 둘째, ①만 믿으면 ①과 ② 사이에 처리된 강퇴의 회수 명령이 거둘 구독을 찾지 못해 강퇴자가 방송을 계속 받는다. 강퇴는 Redis 표시를 먼저 쓰고 회수 명령을 낸다(<a href="#s3-2">3-2</a>). 그래서 ②·③ 뒤의 ④가 강퇴 표시를 못 봤다면 회수 명령은 그 뒤에 발행되고, 이미 묶인 제어 큐로 도착해 로컬 구독 표에서 그 구독을 거둔다. 단순 브로커의 구독 등록은 인터셉터가 끝난 뒤 따로 돌아서 명령이 등록보다 먼저 처리될 수 있으므로, 등록 직후 로컬 표에서 빠진 구독인지 다시 보고 지운다.</p>
+      </div></details>
+      <div class="note"><b>확정</b>방 목적지 SUBSCRIBE 처리 순서(등록 → 바인딩 → 참여 재확인 → RECEIPT)는 ARCH-FDH-253(참여 재확인·로컬 세션 감사)과 같다. 채팅 ARCH-FDH-237 LD-10(구독 확인을 받은 뒤 최근 50개를 강한 일관성으로 조회)의 전제를 이 순서가 채운다.</div>
+    </div>
+  </div>
+
+  <div class="card" id="s1-5">
+    <div class="ch"><span class="k">1-5</span><h3>핸드셰이크, CONNECT, 하트비트</h3><span class="tag a">A</span></div>
+    <div class="cb">
+      <ul>
+        <li>엔드포인트 <code>wss://{cowatch-host}/ws</code>. SockJS 없음. 서브프로토콜 <code>v12.stomp</code>.</li>
+        <li>허용 Origin: <code>chrome-extension://&lt;개발 ID&gt;</code>, <code>chrome-extension://&lt;스토어 ID&gt;</code>, 웹 origin(테스트용). 그 외 거부.</li>
+        <li>핸드셰이크에서 <code>clientIp</code>(X-Forwarded-For를 오른쪽부터 읽어 첫 공인 주소 — core와 같은 방식, <a href="#s2-1">2-1</a>)·<code>userAgent</code>를, CONNECT 헤더에서 <code>x-client</code>(64자까지·인쇄 가능한 ASCII, 어기면 저장하지 않음)를 세션 속성에 넣는다. 읽기는 <code>ConnectionInfo.from(message)</code>.</li>
+      </ul>
+      <pre><code>CONNECT
+accept-version:1.2
+Authorization:Bearer eyJhbGciOiJIUzI1NiJ9…
+heart-beat:10000,10000
+x-client:extension/1.4.0
+
+^@</code></pre>
+      <ul>
+        <li>클라이언트 송신 하트비트는 1~10000ms. 0(헤더 없음 포함)이거나 10000을 넘으면 CONNECT 거부(<code>heartbeat-required</code>) — 서버의 끊김 감지(약 40초)를 지키기 위해서다.</li>
+        <li>CONNECTED 헤더 <code>user-name</code>에 <code>userId</code>.</li>
+        <li>연결은 토큰 만료와 무관하게 유지. 재접속 시엔 유효한 토큰 필요.</li>
+        <li>업그레이드 뒤 CONNECT가 약 10초(서버 설정) 안에 오지 않으면 서버가 연결을 닫는다.</li>
+        <li>클라이언트가 보내는 프레임 하나는 8KB(UTF-8 8,192바이트, 압축을 푼 크기)까지다. 넘으면 서버가 연결을 닫는다(ERROR 뒤 1002, 아주 크면 1009). 채팅 200자·동기화 제어·CONNECT 토큰은 이 안에 든다.</li>
+      </ul>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>브라우저 WebSocket은 HTTP 헤더를 못 붙이고 액세스 토큰은 쿠키가 아니라 CONNECT 프레임이 유일한 자리다. 클라이언트 하트비트가 0이면 서버의 끊김 감지가 통째로 꺼진다(스프링 소스). 브라우저는 WebSocket에 동일 출처 정책을 강제하지 않으므로 Origin 허용 목록이 1차 방어선이다. IP는 핸드셰이크에만 있어 A가 세션 속성으로 넘겨야 C의 채팅 로그 요건이 채워진다.</p></div></details>
+      <div class="ask"><b>확인 요청</b>확장 ID 2개(개발·스토어, manifest key 고정) 전달. 담당: 영표(B-04).</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── 2 ─── -->
+<section id="identity">
+  <div class="sec-head"><span class="num">2</span><h2>계약 ① 사용자 식별</h2></div>
+
+  <div class="card" id="s2-1">
+    <div class="ch"><span class="k">2-1</span><h3>REST에서 사용자 받기</h3><span class="tag a">A</span> <span class="tag b">B</span> <span class="tag c">C</span></div>
+    <div class="cb">
+      <pre><code>@PostMapping("/v1/rooms/{roomId}/kick")
+public void kick(@AuthenticatedUser UUID userId, @PathVariable String roomId,
+                 @Valid @RequestBody KickRequest request) { … }
+
+@GetMapping("/v1/visitors/rooms")              // 비인증 경로는 사용자 인자를 받지 않는다
+public LobbyResponse lobby(@ModelAttribute LobbyQuery query) { … }</code></pre>
+      <div class="use"><b>IP</b>core와 같은 방식(필터가 X-Forwarded-For 해석)으로 요청 속성에서 읽는다.</div>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>core는 필터가 401을 던지지 않고 인자 해석기가 던지는 구조라 오류가 한 곳(<code>@RestControllerAdvice</code>)에서 나간다. 같은 모양이면 core를 아는 사람이 바로 읽는다. cowatch에 사용자 테이블이 없으니 내부 id로 바꿀 이유가 없다.</p></div></details>
+    </div>
+  </div>
+
+  <div class="card" id="s2-2">
+    <div class="ch"><span class="k">2-2</span><h3>STOMP에서 사용자·연결 받기</h3><span class="tag a">A</span> <span class="tag b">B</span> <span class="tag c">C</span></div>
+    <div class="cb">
+      <pre><code>@MessageMapping("/rooms/{roomId}/chat")          // 실제 목적지 /app/rooms/{roomId}/chat
+public void onChat(@DestinationVariable String roomId,
+                   Principal user,                      // user.getName() == userId
+                   @Header("simpSessionId") String connectionId,
+                   @Header(value = "x-request-id", required = false) String requestId,
+                   @Header("simpSessionAttributes") Map&lt;String, Object&gt; attrs,   // ConnectionInfo.from(attrs).clientIp()
+                   @Payload ChatSendMessage body) { … }</code></pre>
+      <ul>
+        <li>CONNECT 인터셉터가 <code>Principal</code>을 세션에 박는다. 이후 모든 프레임에서 같은 값.</li>
+        <li><code>connectionId</code>로 같은 사용자의 여러 연결을 구분. 집계는 <code>userId</code>, 세션 조작은 <code>connectionId</code>.</li>
+        <li>방 목적지로 뿌리면 그 사용자의 모든 연결이 받는다. <strong>수신자별 필터는 없다.</strong></li>
+      </ul>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>스프링 공식 문서가 권하는 방식이고, 이후 프레임은 세션에 묶여 B·C가 토큰을 다시 볼 일이 없다. 수신자별 필터가 없다는 사실은 C의 차단이 클라이언트 측 숨김으로 갈 수밖에 없는 이유라 여기 명시한다.</p></div></details>
+    </div>
+  </div>
+
+  <div class="card" id="s2-3">
+    <div class="ch"><span class="k">2-3</span><h3><code>DisplayNameResolver</code></h3><span class="tag a">A</span> <span class="tag c">C</span></div>
+    <div class="cb">
+      <pre><code>public interface DisplayNameResolver {
+  /** 없는 사용자는 결과에서 빠진다. 호출자는 sender를 {userId, nickname: null, nicknameCode: null}로 낸다. */
+  Map&lt;UUID, DisplayName&gt; resolve(Set&lt;UUID&gt; userIds);          // 한 번에 최대 100명
+}
+public record DisplayName(UUID userId, String nickname, String nicknameCode) {}   // "민우", "001233" — nicknameCode는 # 없는 숫자 6자리(0 채움), #는 화면이 붙인다</code></pre>
+      <div class="use"><b>구현</b>core 내부 API <code>GET /v1/internal/users/profiles?ids=…</code>(JWT·공유 시크릿 헤더 없음 — 포트와 네트워크로 막는다. core 쪽은 <code>controller.internal</code>·<code>…InternalResponse</code>, backend-module 룰 7·8) + Redis 캐시(조회 뒤 10분 신선·1시간 보관), 배치 100. 첫 서비스 간 내부 API이며 경로는 팀 URL 규약대로 <code>/v1/internal/</code>이다. core는 내부 컨트롤러를 두 번째 커넥터(내부 포트 8081)로 들어온 요청만 받고, 8080(공개 ALB 대상)으로 오면 없는 경로와 같은 404를 낸다 — 판정은 경로 문자열이 아니라 Spring이 고른 핸들러와 요청 소켓 포트로 한다. cowatch는 Cloud Map 사설 DNS <code>&lt;redacted&gt;</code>의 8081로 core 태스크를 직접 부르고, 보안그룹은 cowatch → core 8081만 연다(ALB 대상 그룹은 8080만). 클라이언트가 보낸 닉네임은 쓰지 않는다. core 호출 한 번은 재시도를 합쳐 300ms를 넘지 않는다(연결 100ms·읽기 200ms, 연결이 즉시 거부될 때만 1회 재시도) — 채팅은 방송 스레드가 이 호출을 기다린다. core가 실패하거나 시간을 넘기면 1시간 안의 이전 값을 돌려주고, 이전 값도 없는 사용자(새로 참여한 사용자 등)만 결과에서 빠진다. 한 인스턴스에서 core 호출이 연속 3번 실패하면 그 인스턴스는 30초 동안 core를 부르지 않고 그동안도 이전 값을 쓴다 — 한 번이라도 성공하면 셈을 0으로 되돌리고, 한두 번의 실패는 차단 없이 그 호출만 이전 값으로 둔다. 캐시 값을 해석할 수 없으면(형식이 깨졌거나 다른 판의 값) 캐시가 없는 것으로 보고 core에서 다시 받는다. 해소기는 예외를 던지지 않는다 — 해소하지 못한 사용자만 결과에서 빠진다. 해소기를 쓰는 A·B·C 모두 같은 규칙을 따른다.</div>
+      <div class="tbl"><table>
+        <thead><tr><th>항목</th><th>규약</th></tr></thead>
+        <tbody>
+          <tr><td>요청 <code>ids</code></td><td>쉼표로 구분한 UUID 1~100개(정규 표기 8-4-4-4-12자리 16진수). 개수는 중복을 합친 뒤 센다. 대소문자는 구분하지 않고 토큰 앞뒤 공백은 무시한다</td></tr>
+          <tr><td>거절</td><td><code>ids</code>가 없거나, 빈 토큰(빈 값·끝 쉼표·연속 쉼표)이 있거나, 정규 UUID 표기가 아닌 값이 있거나, 중복을 합친 개수가 100을 넘으면 요청 전체를 400 <code>invalid-request</code>로 거절한다. 거부 값은 응답에 싣지 않는다</td></tr>
+          <tr><td>응답</td><td>200 <code>{items:[{userId, nickname, nicknameCode}]}</code>. 활성 사용자만 담는다 — 없는 사용자와 탈퇴한 사용자(탈퇴 유예 중 포함)는 빠지고, 모두 없으면 <code>items: []</code>다. 항목 순서는 보장하지 않는다(호출자는 <code>userId</code>로 맵을 만든다). <code>nicknameCode</code>는 저장된 숫자의 6자리 0 채움 문자열이고 <code>#</code>는 없다. 캐시 헤더는 없다</td></tr>
+        </tbody>
+      </table></div>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>토큰에는 UUID뿐이고 클라이언트 값을 믿으면 사칭이 된다. 배치 조회여야 최근 50개를 내릴 때 사용자마다 core를 부르지 않는다. 캐시 10분은 닉네임 변경 반영의 허용 지연이다. 1시간 보관은 core 장애가 길지 않다고 보고 그동안 옛 닉네임을 보여 주는 상한이다. 실패 한 번으로 차단하지 않는 것은 core 재기동 직후 첫 조회가 운영 CPU에서 읽기 제한을 자주 넘기고, 재배포 중 연결 거부 재시도가 DNS 캐시의 옛 IP로 다시 가서, 한 번에 차단하면 배포마다 인스턴스당 30초씩 새 닉네임이 비기 때문이다.</p></div></details>
+      <div class="note"><b>확정</b>방어는 내부 포트 분리(8081 전용, 8080이면 404)와 사설 DNS·보안그룹 cowatch → 8081이고, 공개 ALB에 경로 차단 규칙은 없으며 헤더 토큰도 두지 않는다. 내주는 값이 닉네임·코드뿐이라 시크릿 주입·회전 비용이 지키는 것보다 크다. ARCH-FDH-252.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── 3 ─── -->
+<section id="access">
+  <div class="sec-head"><span class="num">3</span><h2>계약 ② 방 접근 권한</h2></div>
+
+  <div class="card" id="s3-1">
+    <div class="ch"><span class="k">3-1</span><h3><code>RoomAccess</code></h3><span class="tag a">A</span> <span class="tag b">B</span> <span class="tag c">C</span></div>
+    <div class="cb">
+      <pre><code>public interface RoomAccess {
+  Optional&lt;RoomSnapshot&gt; find(String roomId);           // 종료된 방도 종료 후 24시간까지 돌려준다(status로 구분)
+  boolean isMember(String roomId, UUID userId);           // REST 입장을 통과했고 강퇴되지 않음. 끝난 방·없는 방은 false
+  boolean isHost(String roomId, UUID userId);             // 끝난 방·없는 방은 false
+  long hostVersion(String roomId);                        // 방장 변경마다 +1. 강퇴는 올리지 않음. 끝난 방·없는 방은 room-ended · room-not-found
+
+  default void requireMember(String roomId, UUID userId) { … }   // not-a-member · kicked · room-not-found · room-ended
+  default void requireHost(String roomId, UUID userId)   { … }   // not-host
+  default void requireHost(String roomId, UUID userId, long expectedHostVersion) { … }   // + host-version-stale(409)
+}</code></pre>
+      <div class="use"><b>사용 예</b><code>roomAccess.requireHost(roomId, userId, m.hostVersion())</code>. 인터셉터가 구독 검사를 마쳤으므로 핸들러는 방장만 본다. 버전 비교는 선택이다.</div>
+      <div class="note"><b>B 직접 읽기</b>B의 재생 조작 Lua는 방장 확인과 상태 변경을 한 번에 하려고 A의 방 상태 hash <code>cowatch:room:room:{roomId}:info</code>에서 <code>hostId</code>·<code>hostVersion</code>·<code>status</code>(열린 방은 <code>LIVE</code>)를 같은 스크립트 안에서 읽는다. 이 인터페이스를 거치지 않는 유일한 예외다. A는 이 키 이름과 세 필드의 이름·뜻을 바꿀 때 B와 먼저 맞춘다. 키가 없으면(Redis에서 빠진 방) B는 <code>find</code>로 그 방을 복구한 뒤 스크립트를 한 번 다시 실행한다.</div>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>B·C가 Redis 키 구조를 몰라도 되게 인터페이스 하나로 막았다. Redis의 현재 방장이 정본이라 위임 뒤에 처리되는 옛 방장의 메시지는 버전 없이도 <code>not-host</code>로 거절된다. 2판 이전의 <code>permissionVersion</code>은 강퇴에도 올라가 방장 자신의 제어가 씹히는 문제가 있어 방장 변경에만 반응하는 <code>hostVersion</code>으로 좁혔고, "무시"가 아니라 오류로 알려 스냅샷 재조회를 유도한다.</p></div></details>
+    </div>
+  </div>
+
+  <div class="card" id="s3-2">
+    <div class="ch"><span class="k">3-2</span><h3>참여와 접속의 생애</h3><span class="tag a">A</span></div>
+    <div class="cb">
+      <div class="note"><b>용어</b>빈 방 판정·시청자 수·위임 후보·서버 바인딩은 <strong>접속(presence)</strong> 기준. <strong>참여(membership)</strong>는 재구독 자격과 강퇴 판정에만.</div>
+      <div class="tbl"><table>
+        <thead><tr><th>사건</th><th>참여</th><th>접속</th></tr></thead>
+        <tbody>
+          <tr><td>REST 입장 성공</td><td>생김 (Redis + 참여 이력 INSERT). 생성자는 자동 입장·방장</td><td>–</td></tr>
+          <tr><td>연결이 그 방 목적지를 처음 구독</td><td>유지</td><td>그 방에 연결 추가((연결, 방) 쌍 기준 한 번 — 같은 연결의 그 방 <code>room</code>·<code>sync</code>·<code>chat</code> 구독은 한 번으로 센다). 그 사용자의 그 방 첫 연결이면 시청자 수 +1</td></tr>
+          <tr><td>연결 종료 · 그 연결의 그 방 목적지 구독 전부 해제</td><td>유지</td><td>그 방에서 연결 제거(연결 종료는 그 연결의 모든 방). 그 방의 마지막 연결이면 시청자 수 −1, 방장이면 60초 유예</td></tr>
+          <tr><td>방 생성 · 방의 마지막 접속자 이탈</td><td>유지</td><td>빈 방 60초 타이머(방 생성은 생성 시각부터). 누군가 구독하면 취소</td></tr>
+          <tr><td>방장 유예 만료</td><td>유지</td><td>접속 중인 참여자 중 최초 입장 순, 동률 랜덤으로 위임(<code>GRACE_EXPIRED</code>). 다른 열린 방의 방장인 참여자는 후보 맨 뒤로 미룬다 — 다른 후보가 없을 때만 넘겨 그 사람이 두 방의 방장이 된다(그 사람은 새 방을 만들 수 없다). 돌아온 옛 방장은 일반 참가자. 접속 중인 후보가 없으면 위임을 보류한다 — 빈 방 마감 전에 옛 방장이 아닌 사람이 먼저 구독하면 즉시(1초 안) 위임, 옛 방장이 먼저 돌아오면 방장 유지, 아무도 없으면 빈 방 종료(<code>EMPTY_TIMEOUT</code>)</td></tr>
+          <tr><td>강퇴</td><td>사라짐 + 재입장 차단 (Lua 원자)</td><td>요청을 받은 서버는 자기 연결들에서 그 방 구독을 브로커 없이 바로 거두고, 다른 서버는 제어 큐 명령으로 거둔다(그 방에서 연결 제거와 같다). 대상에게 <code>you-were-kicked</code>, 연결은 유지. 회수는 응답 전에 끝내고 명령은 발행 확인까지 기다린다(전송 권한이 로컬 구독 표라 이 명령이 곧 집행, <a href="#s5-1">5-1</a>). 구독을 처리 중이던 연결은 등록 뒤 참여 재확인이 잡고(<a href="#s1-4">1-4</a>), 명령을 놓친 서버는 주기 감사가 거둔다(<a href="#s5-2">5-2</a>)</td></tr>
+          <tr><td>방 종료</td><td>전부 사라짐</td><td><code>room.ended</code> 방송 뒤 모든 연결에서 그 방 구독을 거둔다(연결 유지). 두 타이머 동시 만료면 <code>EMPTY_TIMEOUT</code> 우선</td></tr>
+        </tbody>
+      </table></div>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>참여를 접속과 분리해야 잠깐 끊긴 사용자가 재입장 절차 없이 재구독만으로 돌아온다. 참여가 방 종료까지 남는 것은 의도다. 한 번 들어온 비번방에 재접속할 때마다 조건을 다시 묻지 않는다. 명시적 퇴장은 두지 않는다(FDH-252·253 비목표). 사이드 패널의 "나가기"는 그 방 목적지 구독을 풀면(UNSUBSCRIBE) 그 방 접속이 사라진다.</p></div></details>
+      <div class="note"><b>확정</b>강퇴 표시는 방이 살아 있는 동안 유지되어 재입장·재구독을 <code>kicked</code>로 거절한다. 해제 API는 없다.</div>
+    </div>
+  </div>
+
+  <div class="card" id="s3-3">
+    <div class="ch"><span class="k">3-3</span><h3>서버 안 방 수명 이벤트</h3><span class="tag a">A</span> <span class="tag b">B</span> <span class="tag c">C</span></div>
+    <div class="cb">
+      <pre><code>// A가 ApplicationEvent로 발행. B·C는 @EventListener. 발생 서버는 "그 처리를 수행한 서버 한 곳".
+public record RoomCreated(RoomSnapshot room, Instant at) {}
+public record RoomJoined(String roomId, UUID userId, Instant at) {}      // 참여 이력 INSERT는 이 리스너에서. 생성자 참여는 생성 요청이 기록하고 RoomJoined를 내지 않는다(RoomCreated가 대표)
+public record HostChanged(String roomId, UUID newHostId, long hostVersion, String reason, Instant at) {}  // reason은 GRACE_EXPIRED 하나. 같은 (방장, 버전)으로 다시 나갈 수 있다 — 소비자는 hostVersion으로 멱등하게
+public record MemberKicked(String roomId, UUID userId, UUID kickedBy, Instant at) {}  // kickedBy = 강퇴를 실행한 방장. 처음 강퇴될 때 한 번 발행, 이미 강퇴된 대상의 재요청은 발행하지 않는다
+public record RoomEnded(String roomId, String reason, Instant at, boolean endedNow) {  // reason = RDS의 종료 사유(EPISODE_COMPLETED · EMPTY_TIMEOUT, 대체 구현 초기화는 RESET)
+  public RoomEnded(String roomId, String reason, Instant at) { this(roomId, reason, at, false); }  // 방 상태를 지웠는지 모르는 발행자용 — 종료 뒤처리만 하고 종료 성공으로 세지 않는다
+}</code></pre>
+      <ul>
+        <li>B: <code>RoomCreated</code>에서 초기 동기화 상태(시작 회차 0:00 준비중, 자동 재생 없음, <code>syncVersion</code> = 받아들인 Redis 시각(ms) — 이전 값 이하이면 이전 값 + 1) 생성, <code>RoomEnded</code>에서 키 정리. A가 Redis에서 빠진 방을 RDS로 복구해도 <code>RoomCreated</code>를 다시 내지 않는다 — 복구된 방의 동기화 상태는 B가 스스로 다시 세운다.</li>
+        <li>Redis 키 규약 <code>cowatch:{domain}:room:{roomId}:*</code>. 열린 방의 키에는 TTL을 달지 않는다(공유 노드의 축출 정책은 TTL 키만 지운다). 방이 끝나면 A의 방 키를 즉시 지우고, 끝난 방 판정(종료 후 24시간 <code>ENDED</code>, 그 뒤 404)은 RDS가 한다. 남은 키는 A의 주기 작업이 청소한다. B·C 키의 정리와 TTL은 각자 <code>RoomEnded</code>로 정한다. A의 방 상태 hash 세 필드는 B가 직접 읽는다(<a href="#s3-1">3-1</a>).</li>
+        <li>A의 주기 대조 작업은 끝난 방의 남은 키를 청소하며 <code>RoomEnded</code>를 다시 낼 수 있다. 소비자는 같은 방의 <code>RoomEnded</code>를 여러 번 받아도 결과가 같게(멱등) 처리한다.</li>
+        <li><code>endedNow</code>는 이번 호출의 종료 스크립트가 Redis 방 상태를 지웠는지다. 방 상태는 한 번만 지워지므로 한 방의 사건 가운데 <code>true</code>는 한 번뿐이다 — 두 종료 경로가 겹치거나 RDS를 끝낸 뒤 실패해 다시 불러도(대조 작업의 재호출 포함) 마찬가지다. 소비자는 이 값으로 「한 방 종료당 한 번」 하는 일(종료 성공 기록 등)을 가르고, 뒤처리(키 정리·구독 거두기)는 값과 무관하게 멱등하게 한다. 스크립트는 돌았는데 응답만 잃었거나 끝낼 때 방 상태가 이미 없던 방은 어느 사건도 <code>true</code>가 아니다 — 두 번 세는 대신 빠뜨리는 쪽을 고른다.</li>
+        <li>리스너 예외는 발행자에게 전파되지 않는다. 로그만 남고 방 생성·입장은 그대로 성공한다. B의 <code>RoomCreated</code> 처리가 실패하면 그 방은 동기화 상태 없이 열린다.</li>
+        <li>대체 구현도 같은 이벤트를 발행한다.</li>
+      </ul>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>노션 P-00의 "방 생성·종료·방장 변경 이벤트를 A가 B·C에 제공"은 클라이언트 토픽만으로는 채워지지 않는다. B의 초기 상태와 종료 정리에 서버 안 훅이 필요하고, 같은 프로세스 이벤트면 브로커 왕복 없이 한 번만 실행된다.</p></div></details>
+    </div>
+  </div>
+
+  <div class="card" id="s3-4">
+    <div class="ch"><span class="k">3-4</span><h3>오류 슬러그 (방 도메인)</h3><span class="tag a">A</span></div>
+    <div class="cb">
+      <div class="tbl"><table>
+        <thead><tr><th>type</th><th>HTTP</th><th>언제</th></tr></thead>
+        <tbody>
+          <tr><td><code>unauthenticated</code></td><td>401</td><td>토큰 없음·무효·만료</td></tr>
+          <tr><td><code>heartbeat-required</code></td><td>400 · CONNECT 거부</td><td>클라이언트 송신 하트비트가 0(헤더 없음 포함)이거나 10000ms 초과</td></tr>
+          <tr><td><code>invalid-destination</code></td><td>STOMP 403</td><td>규칙 밖 목적지</td></tr>
+          <tr><td><code>connection-room-limit-reached</code></td><td>STOMP 409</td><td>이 연결이 이미 방 [비공개]개를 구독 중인데 새 방 구독. 연결 유지</td></tr>
+          <tr><td><code>frame-rate-exceeded</code></td><td>STOMP 429 · 1008 사유</td><td>연결의 수신 프레임이 초당 [비공개](순간 [비공개])을 넘어 버린 통지(초당 1회까지). 넘침이 이어지면 같은 사유로 1008 종료</td></tr>
+          <tr><td><code>too-many-connections</code></td><td>1008 사유</td><td>한 서버에서 같은 사용자 연결이 [비공개]개를 넘어 가장 오래된 연결을 닫음. 통지 없이 종료 사유로만</td></tr>
+          <tr><td><code>internal-error</code></td><td>STOMP 500</td><td>구독 처리 중 고쳐지지 않는 서버 오류(스크립트·SQL 오류 등). 그 세션 <code>/user/queue/errors</code>로 통지하고 연결은 유지. 순간 장애는 서버가 다시 처리하므로 이 통지가 없다(<a href="#s1-4">1-4</a>)</td></tr>
+          <tr><td><code>room-not-found</code></td><td>404</td><td>방 없음, 종료 후 24시간 지남</td></tr>
+          <tr><td><code>room-ended</code></td><td>409</td><td>종료된 방에 입장·전송·구독</td></tr>
+          <tr><td><code>not-a-member</code></td><td>403</td><td>입장하지 않은 사용자의 구독·방장 명령, 이 연결이 구독하지 않은 방으로의 전송</td></tr>
+          <tr><td><code>not-host</code></td><td>403</td><td>방장 전용 동작</td></tr>
+          <tr><td><code>host-version-stale</code></td><td>409</td><td><code>hostVersion</code> 불일치. 본문 <code>currentHostVersion</code></td></tr>
+          <tr><td><code>kicked</code></td><td>403</td><td>강퇴자의 재입장·재구독</td></tr>
+          <tr><td><code>join-condition-failed</code></td><td>403</td><td>비번방 입장 코드 불일치, 비번방 비참여자가 코드 없이 입장</td></tr>
+          <tr><td><code>join-attempts-exceeded</code></td><td>429</td><td>[비공개] 안에 비번방 코드를 [비공개]회 틀린 뒤의 시도(사용자 기준, 모든 비번방 합산 — 대조하지 않는다). 본문 <code>retryAfterMs</code>, 헤더 <code>Retry-After</code></td></tr>
+          <tr><td><code>cannot-kick-self</code></td><td>422</td><td>강퇴 대상이 요청자 자신</td></tr>
+          <tr><td><code>episode-range-invalid</code></td><td>422</td><td>회차 범위 이탈·순서 뒤집힘</td></tr>
+          <tr><td><code>anime-not-supported</code></td><td>422</td><td>지원 목록에 없는 작품</td></tr>
+          <tr><td><code>room-title-rejected</code></td><td>422</td><td>방제에 금칙어. 걸린 낱말은 응답에 싣지 않는다</td></tr>
+          <tr><td><code>host-room-limit-reached</code></td><td>409</td><td>내가 방장인 LIVE 방이 상한(1)에 닿음</td></tr>
+          <tr><td><code>room-creation-in-progress</code></td><td>409</td><td>같은 사용자의 방 생성 요청이 처리 중</td></tr>
+          <tr><td><code>server-busy</code></td><td>503</td><td>서버의 HTTP 동시 처리 상한에 닿음(<a href="#s1-3">1-3</a>). 모든 REST 경로에 해당</td></tr>
+          <tr><td><code>invalid-request</code></td><td>400</td><td>형식 검증 실패. 요청 본문 JSON 값의 타입이 칸과 다른 경우도 포함한다(숫자 칸에 소수·숫자 문자열, 문자열 칸에 숫자·불리언 — 자동 형 변환 없음, 서버 전체)</td></tr>
+        </tbody>
+      </table></div>
+      <div class="use"><b>B·C</b>자기 도메인 슬러그를 같은 형식으로 추가한다(<code>sync-version-stale</code>, <code>chat-rate-limited</code>, <code>chat-muted</code>).</div>
+    </div>
+  </div>
+
+  <div class="card" id="s3-5">
+    <div class="ch"><span class="k">3-5</span><h3><code>PresenceQuery</code></h3><span class="tag a">A</span> <span class="tag b">B</span> <span class="tag c">C</span></div>
+    <div class="cb">
+      <pre><code>public interface PresenceQuery {                       // com.yris.cowatch.common.presence
+  Set&lt;UUID&gt; connectedUsers(String roomId);               // 그 방에 접속 중인 사용자. 끝난 방·없는 방은 빈 집합
+  int viewerCount(String roomId);                         // 접속 중인 사용자 수(UUID 기준). 끝난 방·없는 방은 0
+  boolean isConnected(String roomId, UUID userId);        // 그 사용자가 그 방에 접속 중인지. 끝난 방·없는 방은 false
+}</code></pre>
+      <ul>
+        <li>「접속」은 그 방 목적지를 구독한 연결이 하나라도 있는 것이다(<a href="#s3-2">3-2</a>). 값은 Redis 즉시값이다.</li>
+        <li>정상 종료·구독 해제는 바로 반영되고, 조용한 끊김은 하트비트 판정 때문에 30~40초 뒤에 반영된다(<a href="#s1-5">1-5</a>).</li>
+        <li>방장 부재·복귀는 사건으로 내지 않는다. 필요한 쪽이 이것으로 묻는다. 방장이 누구인지는 <code>RoomAccess</code>(<a href="#s3-1">3-1</a>)가 답한다.</li>
+        <li>대체 구현이 없다 — <code>stub</code>에서도 실제 Redis 구현이 돈다(<a href="#s9-1">9-1</a>).</li>
+      </ul>
+      <div class="use"><b>사용 예</b><code>presenceQuery.isConnected(roomId, hostId)</code>로 방장이 지금 방에 붙어 있는지 본다.</div>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>부재·복귀를 사건으로 내면 짧은 끊김마다 사건이 쌓이고, 60초 유예 안에 돌아온 방장은 방 안에 알리지 않는다는 규칙(PRD-FDH-253 SD-3)과 두 갈래가 된다. 필요한 순간에 묻는 조회 하나로 두면 B·C가 Redis 키 구조를 몰라도 된다.</p></div></details>
+    </div>
+  </div>
+</section>
+
+<!-- ─── 4 ─── -->
+<section id="room">
+  <div class="sec-head"><span class="num">4</span><h2>계약 ③ 방 정보와 이벤트</h2></div>
+
+  <div class="card" id="s4-1">
+    <div class="ch"><span class="k">4-1</span><h3>방 스냅샷</h3><span class="tag a">A</span> <span class="tag b">B</span> <span class="tag c">C</span></div>
+    <div class="cb">
+      <pre><code>{
+  "roomId": "r_0192b3c45d6e7f809a1b2c3d4e5f6a7c",
+  "title": "진격거 2기 정주행",
+  "status": "LIVE",                                   // LIVE | ENDED
+  "visibility": "PUBLIC",                             // PUBLIC | PRIVATE
+  "anime": {                                          // B 제공(CatalogClient, 6-1) + A가 커버 주소를 붙임
+    "cowatchTitleId": 17,                             // 방이 가리키는 같이보기 작품
+    "animeId": 9,                                     // 이은 우리 가이드 작품, 없으면 null
+    "title": { "ko": "진격의 거인", "en": "Attack on Titan" },   // TMDB 작품명, 두 값 모두 nullable (1-2)
+    "coverAssetUrl": "https://asset.yris.live/…",    // 목록용 포스터(16:9) CDN 절대 URL, 없으면 null
+    "bannerAssetUrl": "https://asset.yris.live/…"    // 메인 배너용 포스터(5:2). 없으면 목록용 주소, 둘 다 없으면 null
+  },
+  "episodeRange": {                                   // 회차 참조(1-1). 번호는 TMDB 시즌·화
+    "start": { "cowatchEpisodeId": 4127, "season": 2, "episode": 1 },
+    "end":   { "cowatchEpisodeId": 4138, "season": 2, "episode": 12 }
+  },
+  "host": { "userId": "0192b3c4-…", "nickname": "민우", "nicknameCode": "001233" },
+  "hostVersion": 3,
+  "viewerCount": 37,                                  // UUID 기준 접속자 수, 응답 시점
+  "me": { "userId": "0192b3c4-…", "isHost": true },   // 비참여자·비로그인이면 null
+  "members": [                                        // 마지막으로 알린 참여자 집합(최대 2초 늦음). me가 null이면 null
+    { "userId": "0192b3c4-…", "nickname": "민우", "nicknameCode": "001233", "isHost": true },
+    { "userId": "0192b3c5-…", "nickname": "영표", "nicknameCode": "000412", "isHost": false },
+    …
+  ],
+  "memberVersion": 52,                                // 목록 버전. members와 함께 null
+  "createdAt": "2026-09-19T11:58:02Z",
+  "endedAt": null,
+  "sync": {                                           // B 제공(SyncStateProvider). 아직 없으면 null
+    "episode": { "cowatchEpisodeId": 4131, "season": 2, "episode": 5 },
+    "playing": true, "positionMs": 734120, "referenceAt": "2026-09-19T12:00:00.120Z", "syncVersion": 1789819200120,
+    "ott": { "provider": "NETFLIX", "videoId": "80049…", "url": "https://www.netflix.com/watch/80049…", "urlStatus": "OK" }
+  },
+  "subscribe": [                                      // 전부 구독. /room은 방장 변경·종료 통지의 유일한 경로
+    "/topic/rooms/r_0192b3c4…/room",
+    "/topic/rooms/r_0192b3c4…/sync",
+    "/topic/rooms/r_0192b3c4…/chat"
+  ]
+}</code></pre>
+      <div class="use"><b>같은 모양</b>REST 입장 응답, <code>GET /v1/rooms/{id}</code>, <code>RoomAccess.find()</code>. A는 만들 때마다 <code>CatalogClient</code>·<code>SyncStateProvider</code>를 호출해 B 필드를 채운다.</div>
+      <div class="use"><b>작품</b>4-1·4-2의 작품·회차 모양은 B의 작품 조회(<a href="#s6-1">6-1</a>)를 따른다. <code>anime.cowatchTitleId</code>가 방이 가리키는 작품이고 방 만들기·로비 필터의 키다. <code>anime.animeId</code>는 그 작품에 이은 우리 가이드 작품 ID로 가이드에 이을 때만 쓰고, 잇지 않은 작품이면 null이다. <code>anime.title</code>은 TMDB 작품명 <code>{ko, en}</code>(<a href="#s1-2">1-2</a>)을 그대로 옮긴다. <code>anime.coverAssetUrl</code>은 B가 준 목록용 포스터 키(<code>coverAssetKey</code>)에 A가 CDN 주소를 붙인 절대 URL이고, 키가 없으면 null이다. <code>anime.bannerAssetUrl</code>은 메인 배너용 포스터 키(<code>bannerAssetKey</code>)로 같은 방식으로 만들되, 배너 키가 없으면 목록용 키로 만들고 둘 다 없으면 null이다 — 대체는 서버가 하므로 화면은 받은 값만 쓴다. 화면은 메인 큰 카드·캐러셀 카드에 <code>bannerAssetUrl</code>을, 로비 카드·순위 썸네일·넘김 카드에 <code>coverAssetUrl</code>을 그리고, 값이 null이면 작품명 자리표시를 그린다. 회차 참조(<code>episodeRange.start</code>·<code>end</code>, <code>sync.episode</code>)는 <a href="#s1-1">1-1</a>의 <code>{cowatchEpisodeId, season, episode}</code>이고 번호는 TMDB 시즌·화다. 방이 가리키는 작품이 지원 목록에서 빠지면(어드민이 비공개로 돌리거나 지움) B가 그 작품을 더는 주지 않으므로, 그 방의 회차 참조는 <code>cowatchEpisodeId</code>만 있고 <code>season</code>·<code>episode</code>는 null이며 <code>anime</code>의 <code>animeId</code>·<code>title</code> 두 언어·<code>coverAssetUrl</code>·<code>bannerAssetUrl</code>도 null이다. 방 요약은 방을 만들 때 받은 값을 유지한다(<a href="#s4-2">4-2</a> 방 요약). 가이드 여부는 싣지 않는다 — 필요한 쪽은 <code>animeId</code>로 core에서 받는다.</div>
+      <div class="use"><b>참여자 목록</b><code>members</code>는 마지막으로 알린(발행한) 참여자 집합이고 <code>memberVersion</code>은 그 목록의 버전이다 — 방금 들어오거나 나간 사람은 최대 2초 반영되지 않을 수 있다. 둘 다 <code>me</code>와 같은 조건으로만 채운다 — 열린 방의 참여자에게만이고, 비참여자(비번방 비참여자 단건 포함)·끝난 방·보는 사람이 없는 <code>RoomAccess.find()</code>는 null. 항목의 <code>nicknameCode</code>는 <code>#</code> 없는 숫자 6자리 문자열이고(<code>#</code>는 화면이 붙인다), 닉네임을 풀지 못하면 <code>nickname</code>·<code>nicknameCode</code> 둘 다 null(<a href="#s2-3">2-3</a>). 이후 변화분은 <code>room.viewer-count</code>로 온다(<a href="#s4-4">4-4</a>). <code>viewerCount</code>는 응답 시점 값이라 <code>members</code> 수와 다를 수 있다 — 인원 수 표시는 <code>viewerCount</code>, 목록 표시는 <code>members</code>를 쓴다. 방 요약(<a href="#s4-2">4-2</a>)에는 싣지 않는다.</div>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>방에 들어갈 때 알아야 할 것을 한 응답에 담아 "입장 → 구독 → 넷플릭스 이동"이 REST 한 번으로 끝나게 했다. <code>me</code>가 있어야 확장이 방장 UI를 그릴지 정한다. <code>sync</code>는 노션 B-03의 "신규·재접속자가 현재 기준 시점을 얻는다"를 채우는 자리이고, 현재 회차·URL이 그 안에 있어 A가 회차를 따로 들지 않는다(결정 4). <code>subscribe</code>를 서버가 내려 주는 이유는 목적지 규칙이 바뀌어도 클라이언트를 고치지 않기 위해서다. <code>members</code>를 스냅샷에 싣는 것은 늦게 붙거나 다시 붙은 클라이언트가 한 번에 전체를 받게 하려는 것이다 — 변화분만으로는 그 전의 목록을 알 수 없다.</p></div></details>
+    </div>
+  </div>
+
+  <div class="card" id="s4-2">
+    <div class="ch"><span class="k">4-2</span><h3>REST 엔드포인트</h3><span class="tag a">A</span></div>
+    <div class="cb">
+      <div class="tbl"><table>
+        <thead><tr><th>메서드·경로</th><th>소유</th><th>인증</th><th>요청</th><th>응답</th><th>오류</th></tr></thead>
+        <tbody>
+          <tr><td><code>POST /v1/rooms</code></td><td>A</td><td>필수</td><td><code>{title, visibility, cowatchTitleId, episodeRange:{startCowatchEpisodeId, endCowatchEpisodeId}, joinCode?}</code>. <code>joinCode</code>는 PRIVATE일 때 필수(방장이 정함). 작품이 지원 목록(<a href="#s6-1">6-1</a>)에 없으면 <code>anime-not-supported</code>, 두 회차 중 하나라도 그 작품의 회차가 아니거나 (시즌, 화) 순서로 시작이 끝보다 뒤면 <code>episode-range-invalid</code>. 시작과 끝이 같은 회차면 허용</td><td>스냅샷. 생성자 자동 입장·방장. <code>joinCode</code>는 어떤 응답에도 싣지 않는다</td><td>anime-not-supported · episode-range-invalid · room-title-rejected · host-room-limit-reached · room-creation-in-progress · invalid-request</td></tr>
+          <tr><td><code>POST /v1/rooms/{id}/join</code></td><td>A</td><td>필수</td><td><code>{joinCode?}</code> PRIVATE 비참여자는 필수. 참여자는 생략할 수 있다(생략은 필드 없음 또는 null, 빈 문자열은 <code>invalid-request</code>)</td><td>스냅샷. 참여자가 코드 없이 오면 통과(확장의 멱등 재입장), 코드가 오면 검사한다(웹 재입장은 다시 묻는다). 강퇴자는 코드와 무관하게 <code>kicked</code></td><td>room-not-found · room-ended · kicked · join-condition-failed · join-attempts-exceeded · invalid-request</td></tr>
+          <tr><td><code>GET /v1/rooms/{id}</code></td><td>A</td><td>필수</td><td>–</td><td>공개방: 참여자·비참여자 모두 전체 스냅샷(비참여자는 <code>me</code>·<code>subscribe</code>·<code>members</code>·<code>memberVersion</code> null). 비번방: 참여자는 전체, 비참여자(강퇴자 포함)는 <code>hostVersion</code>·<code>me</code>·<code>sync</code>·<code>subscribe</code>·<code>members</code>·<code>memberVersion</code>만 null이고 나머지(제목·작품·회차 범위·방장·시청자 수 등 로비 카드 수준)는 채운다. 끝난 비번방은 참여 여부와 무관하게 누구에게나 이렇게 가린다. 종료 방: 24시간 200(ENDED) 후 404. 비회원용 상세는 없다(로비 요약으로 충분)</td><td>room-not-found</td></tr>
+          <tr><td><code>GET /v1/participations</code></td><td>A</td><td>필수</td><td>–</td><td><code>{items:[스냅샷]}</code> 내가 참여 중인 LIVE 방. 없으면 빈 배열</td><td>–</td></tr>
+          <tr><td><code>GET /v1/visitors/rooms</code></td><td>A</td><td>비인증(로그인 사용자도 같은 경로, 토큰 불필요). <code>Authorization</code> 헤더가 있어도 보지 않는다(만료된 토큰이어도 200)</td><td><code>title, cowatchTitleId, visibility, sort, cursor</code> 모두 선택. 값이 빈 파라미터(<code>sort=</code> 등)와 모르는 추가 파라미터는 없는 것으로 본다. <code>sort</code>는 <code>viewer_count_desc</code>(기본)·<code>viewer_count_asc</code>·<code>created_at_desc</code>. <code>visibility</code>는 <code>PUBLIC</code>·<code>PRIVATE</code>(스냅샷과 같은 대문자), 없으면 전체. <code>cowatchTitleId</code>는 같이보기 작품 ID(<a href="#s1-1">1-1</a>)로 1 이상 정수, 없으면 전체. 값이 허용값이 아니면(<code>sort=popular</code>·<code>visibility=public</code> 소문자·<code>cowatchTitleId=abc</code>·<code>0</code>) <code>invalid-request</code>. 형식이 맞는데 열린 방이 없는 작품(같이보기 작품 목록에 없는 ID 포함)은 200 <code>items: []</code>·<code>total: 0</code>. <code>title</code>은 방제 또는 TMDB 작품명(<code>ko</code>·<code>en</code> 어느 쪽이든)에 포함된 방을 찾고 필터와 함께 적용한다. 검색어와 비교 대상 모두 앞뒤 공백 걷기 → NFC → 소문자 → 모든 공백 제거(NBSP·전각 공백 포함) 뒤 부분 문자열로 비교하므로 띄어쓰기·대소문자를 가리지 않는다. 정규화 뒤 빈 값이면 검색하지 않은 것으로 본다. 앞뒤 공백을 걷고 NFC로 바꾼 뒤(가운데 공백 제거 전) 코드 포인트 50자를 넘으면 <code>invalid-request</code>. <code>cursor</code>는 직전 응답의 <code>nextCursor</code>를 그대로 싣는 불투명 문자열이고 만료는 없다. 커서는 그것을 만든 요청의 조건(<code>sort</code>·<code>visibility</code>·<code>cowatchTitleId</code>·정규화한 검색어)에 묶여 있어, 조건이 다르거나 풀 수 없으면 <code>invalid-request</code>다 — 같은 조건을 다르게 적은 것(<code>sort</code> 생략↔명시, 띄어쓰기만 다른 검색어, 공백뿐인 <code>title</code>↔<code>title</code> 없음)은 그대로 이어진다. 목록 끝을 넘은 커서는 200 <code>items: []</code>·<code>nextCursor</code> null</td><td><code>{items:[요약], facets:{animes:[{cowatchTitleId, animeId, title:{ko, en}, roomCount}]}, nextCursor, total}</code>. 한 번에 24개(서버 고정, <code>size</code> 파라미터 없음). <code>nextCursor</code>가 null이면 끝이다. 요약이 빠진 방은 건너뛰므로 24개보다 적은 페이지에도 <code>nextCursor</code>가 있을 수 있다(서버가 30초 안에 정리). <code>total</code>은 응답 시점에 필터·검색을 모두 적용한 방 수로, 커서와 무관하고 페이지마다 다시 세므로 스크롤 중 바뀔 수 있다(검색이 없으면 요약이 빠진 방도 정리될 때까지 센다). 요약에 제목·작품·회차 범위·현재 회차(<code>nowEpisode</code>)·방장·시청자 수·visibility가 있어 비회원 미리보기가 따로 필요 없다. <code>nowEpisode</code>는 B의 <code>EpisodeChanged</code>로 바로 갱신된다. 비번방도 잠금 표시로 포함. 삭제 대기 방 포함. <code>facets</code>는 LIVE 방 전체 기준 서버 집계로, 방 종류·작품·검색어·커서와 무관하게 모든 페이지에 같은 값을 싣는다(필터 후보가 페이지에 좌우되지 않게). 열린 방이 있고 작품명이 있는 작품만 담고, <code>animeId</code>는 그 작품에 이은 우리 가이드 작품 ID(없으면 null — 요약 <code>anime.animeId</code>와 같은 뜻), <code>title</code>은 TMDB 작품명 <code>{ko, en}</code>(없는 언어는 null), <code>roomCount</code> 내림차순·같으면 <code>cowatchTitleId</code> 오름차순, 개수 제한 없음. 200 응답은 <code>Cache-Control: max-age=30, public</code>, 오류 응답은 <code>no-store</code>. 레이트리밋 없음(FDH-252 SD-17)</td><td>invalid-request</td></tr>
+          <tr><td><code>POST /v1/rooms/{id}/kick</code></td><td>A</td><td>필수·방장</td><td><code>{userId}</code></td><td>200 빈 바디. 응답 전 핵심 행위 둘: Redis Lua로 참여 제거 + 강퇴 표시, 그 방 구독 회수(받은 서버의 자기 연결들에서는 바로 거두고 다른 서버엔 제어 큐 명령, 발행 확인 대기 — <a href="#s5-1">5-1</a>. 연결은 유지). RDS 기록·<code>room.member-kicked</code> 방송은 <code>MemberKicked</code> 리스너. 이미 강퇴된 대상은 사건 없이 회수만 다시 부르고 200. 대상이 요청자 자신이면 방 상태·방장 여부와 무관하게 422 <code>cannot-kick-self</code>. 구독 회수가 실패하면 5xx — 강퇴 표시는 남고, 같은 요청을 다시 보내면 200과 함께 회수만 다시 한다. <code>not-a-member</code>는 대상 기준</td><td>not-host · not-a-member · room-not-found · room-ended · cannot-kick-self · invalid-request</td></tr>
+          <tr><td><code>GET /v1/rooms/{id}/sync</code></td><td>B</td><td>필수·참여자</td><td>–</td><td>B 본문 <code>SyncStateResponse</code>(<a href="#s6-2">6-2</a>). 스냅샷 <code>sync</code>의 여섯 칸에 여덟 칸을 더한 모양</td><td>B 정의</td></tr>
+          <tr><td><code>GET /v1/rooms/{id}/messages</code></td><td>C</td><td>필수·참여자</td><td>C 정의</td><td>C 정의(<a href="#s7-1">7-1</a>)</td><td>C 정의</td></tr>
+        </tbody>
+      </table></div>
+      <div class="use"><b>방 요약</b>스냅샷에서 <code>subscribe</code>·<code>hostVersion</code>·<code>sync</code>·<code>me</code>·<code>members</code>·<code>memberVersion</code>을 빼고 현재 회차 <code>nowEpisode</code>(<code>{cowatchEpisodeId, season, episode}</code>, 번호는 TMDB 시즌·화)를 더한 것. 필드는 <code>roomId</code>·<code>title</code>·<code>status</code>·<code>visibility</code>·<code>anime</code>·<code>episodeRange</code>·<code>nowEpisode</code>·<code>host</code>·<code>viewerCount</code>·<code>createdAt</code>·<code>endedAt</code>뿐이고, 목록에는 열린 방만 오므로 <code>status</code>는 늘 <code>LIVE</code>, <code>endedAt</code>은 null이다. 회차 참조 밖의 회차 정보(동기화 위치·OTT)는 싣지 않는다. <code>host</code>는 <code>{userId, nickname, nicknameCode}</code>이고 닉네임 조회가 실패하면 <code>nickname</code>·<code>nicknameCode</code>가 null이다(목록은 200). 비번방도 같은 필드를 싣고 코드는 싣지 않는다. <code>anime</code>은 스냅샷과 같은 모양(<code>cowatchTitleId</code>·<code>animeId</code>(없으면 null)·<code>title {ko, en}</code>·<code>coverAssetUrl</code>·<code>bannerAssetUrl</code>)이라 웹 로비 카드가 목록용, 메인 큰 카드가 배너용 포스터를 그린다. 요약의 <code>anime</code>은 방을 만들 때 받은 값이고, 스냅샷은 만들 때마다 B에서 새로 받는다. 그래서 작품이 나중에 지원 목록에서 빠져도 요약은 만들 때 값을 유지한다(같은 방의 스냅샷은 null). 서버가 요약을 다시 만든 방(장애 복구)은 그 시점 작품 목록을 따르므로, 빠진 작품이면 <code>anime</code>의 <code>animeId</code>·<code>title</code> 두 언어·<code>coverAssetUrl</code>·<code>bannerAssetUrl</code>이 null이고 회차 참조는 <code>cowatchEpisodeId</code>만 있다. 웹은 이 null을 처리한다. <b>B·C 소유 REST</b>는 각자 <code>@AuthenticatedUser</code> + <code>requireMember()</code>를 직접 부른다(STOMP 인터셉터는 REST에 적용되지 않음).</div>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>성공 200 통일, 생성 응답에 식별자는 팀 규칙이다. 로비 목록은 무한 스크롤이라 팀 규칙의 커서 쪽(오프셋이 기본, 무한 스크롤은 그 엔드포인트만 커서)을 따른다. 커서는 직전 페이지 마지막 방의 정렬 점수라서, 서버가 필터별로 늘 정렬해 둔 Redis 집합에서 그 방 다음부터 꺼내므로 뒤 페이지도 느려지지 않는다. 최신순은 생성 시각이 바뀌지 않아 중복·누락이 없고, 시청자순은 페이지 사이에 순위가 바뀐 방이 겹칠 수 있어 웹이 <code>roomId</code>로 거른다. 로비 목록과 작품 자동완성은 <code>size</code>를 받지 않는다(24·20 고정) — 소비자가 웹 하나뿐이라 페이지 크기는 UX 상수이고, 공개 경로의 조절 손잡이와 상한 검증을 없앤다. 다른 크기가 필요해지면 선택 파라미터로 가산한다(기존 호출 불변). 입장이 멱등인 이유는 확장이 재시작될 때 "이미 들어갔던가"를 기억할 필요를 없애기 위해서고, <code>GET /v1/participations</code>는 재시작·재설치 뒤 자기 방을 되찾는 경로다(토큰이 사용자를 식별하므로 경로에 <code>me</code>를 두지 않는다). 로비 목록이 <code>/v1/visitors/</code> 아래인 것은 core의 비인증 경로 규칙(<code>/v1/visitors/inquiries</code>)을 따른 것이다. 인증·비인증을 한 엔드포인트에서 분기하지 않는다. 비번방을 목록에 노출하는 것은 노션 확정("방 종류 필터: 비밀방·공개방")에 맞춘 것이다.</p></div></details>
+      <div class="note"><b>확정</b>비번방 입장은 방장이 정한 <code>joinCode</code> 대조다. 코드는 영문 대소문자·숫자 4~20자이고 대소문자를 구분한다. 형식 위반은 <code>invalid-request</code>, 불일치는 <code>join-condition-failed</code>, 한 사용자가 [비공개] 안에 비번방 코드를 [비공개]회 틀리면(방이 달라도 합산) 그 뒤 시도는 대조 없이 <code>join-attempts-exceeded</code>. 저장 방식은 ARCH-FDH-252.</div>
+    </div>
+  </div>
+
+  <div class="card" id="s4-3">
+    <div class="ch"><span class="k">4-3</span><h3>웹 → 확장 인계</h3><span class="tag a">A</span> <span class="tag b">B</span></div>
+    <div class="cb">
+      <ol>
+        <li><b>확인</b> — 로비·메인 같이보기 블록(방 카드가 보일 때)·방 모달·방 만들기 창이 뜰 때 웹이 <code>chrome.runtime.sendMessage(&lt;확장ID&gt;, {type: "ping"})</code>를 보내 둔다. 확장은 <code>{installed: true, protocolVersion: 1}</code>로 답한다. PC 크롬이 아니면 메시지를 보내지 않고 결과를 「PC 크롬 아님」으로 들고 있는다. 확장 런타임(<code>chrome.runtime.sendMessage</code>)이 없거나 콜백에 <code>chrome.runtime.lastError</code>가 있으면 기다리지 않고 미설치로 보고, 1초 안에 응답이 없어도 미설치(꺼짐 포함)로 본다. 응답하면 웹이 아는 규약 번호와 확장이 답한 <code>protocolVersion</code>의 차이가 1 이하일 때 통과, 확장이 두 단계 이상 뒤처지면 업데이트 필요, 웹이 두 단계 이상 뒤처지면 새로고침 필요로 본다. 결과는 화면이 떠 있는 동안 들고 있다.</li>
+        <li><b>판정</b> — 클릭 때 PC 크롬이 아니면 PC 크롬 안내(FDH-234 W10b)로, 미설치·업데이트 필요·새로고침 필요면 설치 안내(FDH-234 W10 — 각각 설치·확장 업데이트·페이지 새로고침 안내)로 보내고, 어느 경우든 입장·생성 요청은 보내지 않는다. 입장 판정(<code>POST /v1/rooms/{id}/join</code>)과 거절 안내(종료·강퇴·비밀번호)는 웹이 한다.</li>
+        <li><b>넘김</b> — 입장에 성공했을 때, 그리고 생성 뒤 완료 화면에서 「방 입장하기」를 눌렀을 때 <code>sendMessage(&lt;확장ID&gt;, {type: "open-room", roomId, ottUrl})</code>. 클릭 후 5초 안에 보내고, 그 사이 새 창 열기처럼 사용자 활성화를 소비하는 API를 부르지 않는다. 생성 직후처럼 <code>ottUrl</code>이 아직 없으면 null. 넷플릭스 URL에 우리 파라미터를 붙이지 않는다. 웹은 응답을 기다리지 않고 보낸다. 인계 완료 화면의 「패널 다시 열기」가 같은 방을 다시 보내므로, 확장은 같은 방의 <code>open-room</code>을 멱등으로 처리한다(이미 연 패널·탭을 늘리지 않는다).</li>
+        <li><b>확장</b> — <code>onMessageExternal</code> 핸들러에서 아무것도 기다리지 않고 그 방의 넷플릭스 탭(이미 있으면 그 탭, 없으면 새 탭)에 <code>chrome.sidePanel.open</code>을 부른다. 패널은 그 탭에만 붙어 그 방만 보인다(FDH-234 SD-22). 패널에서 core 재발급 → <code>POST /v1/rooms/{id}/join</code>(멱등, 이미 참여자라 코드 없이 통과) → <code>subscribe</code> 전부 구독. <code>ottUrl</code>이 null이면 빈 탭을 열고 입장 응답의 <code>sync.ott.url</code>로 옮긴다. 패널의 거절 안내는 넘기는 사이 강퇴된 경우(<code>kicked</code>)와, 서버 상태가 복구되기 전 드물게 오는 <code>join-condition-failed</code>에 쓴다(일반 거절 안내). 확장은 입장 요청에 <code>joinCode</code> 필드를 싣지 않는다(빈 문자열은 <code>invalid-request</code>).</li>
+        <li><b>복귀</b> — 설치 안내와 설치 뒤 복귀 화면(W10·W11)은 FDH-234 소유다. 돌아갈 대상(방 또는 만들던 방)은 그 화면의 주소가 담고, 만들던 입력값은 같은 탭 저장소(sessionStorage)에 둔다. W11 「이 방으로 입장」은 웹의 참여하기와 같은 동작이다(공개방은 바로 입장, 비번방은 비밀번호 모달).</li>
+        <li>패널을 다시 열면 <code>GET /v1/participations</code>로 그 탭의 방에 아직 참여 중인지 확인한다.</li>
+      </ol>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>넷플릭스는 쿼리 파라미터를 정규화할 수 있어 URL에 방 ID를 싣는 것이 불안정하다. 사이드 패널은 사용자 클릭으로만 열린다. 크롬은 보내는 웹 페이지의 클릭 활성화(5초)를 메시지에 싣고, 받는 서비스 워커에서는 핸들러가 동기로 도는 동안과 거기서 부른 확장 API의 콜백 한 단계까지만 그 활성화를 인정한다(Chromium 소스 기준, FDH-234 실측과 일치). 그래서 웹이 입장 응답을 기다린 뒤 넘겨도 패널이 열리고, 확장은 핸들러 안에서 프로미스로 기다린 뒤 패널을 열면 안 된다. 입장을 웹이 먼저 판정하면 거절될 방 때문에 넷플릭스 탭이 열리지 않는다. 확인을 화면이 뜰 때 미리 하는 것은 클릭 순간에 응답을 기다리지 않기 위해서다. 규약 버전은 이 절의 메시지 형식이 바뀔 때 올린다. 웹과 확장은 각자 지금 규약과 바로 앞 규약을 받으므로 차이 1까지는 통과시킨다 — 하나만 어긋나도 막으면 웹 배포 직후 크롬이 확장을 자동 업데이트하기 전까지 기존 사용자 전원이 업데이트 안내를 받는다. 그래서 규약을 올리는 배포는 새 규약을 받는 확장이 스토어에 게시된 뒤 웹을 배포한다. 웹이 뒤처지는 것은 웹 탭을 여러 날 켜 둔 경우라 확장 업데이트로 풀리지 않아 새로고침을 안내한다(FDH-234 SD-11). 이 절이 노션 B-06의 "이동 URL과 상태 전달 규약"이다.</p></div></details>
+      <div class="ask"><b>확인 요청</b>확장 쪽 구현 — ① ping 응답 형식과 규약 버전 값 ② 핸들러에서 기다림 없이 넷플릭스 탭과 패널을 여는 순서 ③ 응답 대기 상한 1초. 흐름 요청은 Figma 「💻 FDH-252」 README의 「B가 맞출 흐름」 카드. 담당: 영표(B-06·FDH-234).</div>
+    </div>
+  </div>
+
+  <div class="card" id="s4-4">
+    <div class="ch"><span class="k">4-4</span><h3>이벤트 봉투와 방 이벤트</h3><span class="tag a">A</span> <span class="tag b">B</span> <span class="tag c">C</span></div>
+    <div class="cb">
+      <pre><code>// 모든 도메인이 같은 봉투(채팅 실시간 배열만 예외 — 7-1). type 안의 이름은 소유 도메인이 자유롭게 추가한다.
+{ "eventId": "e_…", "type": "room.viewer-count", "roomId": "r_…", "at": "…",
+  "payload": { "viewerCount": 38,
+               "memberVersion": 53,                  // 가진 값 + 1이어야 적용
+               "hostUserId": "…", "hostVersion": 4,  // 발행 시점의 방장. 방장 변경도 memberVersion을 올린다
+               "joined": [ { "userId": "…", "nickname": "의현", "nicknameCode": "007781", "isHost": false } ],
+               "left": [] } }                        // 나간 사람 userId. 강퇴도 여기
+{ "eventId": "e_…", "type": "room.host-changed", "roomId": "r_…", "at": "…",
+  "payload": { "host": { "userId": "…", "nickname": "영표", "nicknameCode": "000412" },
+               "reason": "GRACE_EXPIRED",            // GRACE_EXPIRED
+               "hostVersion": 4 } }
+{ "eventId": "e_…", "type": "room.member-kicked", "roomId": "r_…", "at": "…", "payload": { "userId": "…" } }
+{ "eventId": "e_…", "type": "room.ended", "roomId": "r_…", "at": "…",
+  "payload": { "reason": "EPISODE_COMPLETED" } }     // EPISODE_COMPLETED | EMPTY_TIMEOUT | null(사유를 모르는 경로 — 감사 5-2·SUBSCRIBE 재확인 1-4). 대체 구현의 초기화는 RESET
+// 본인 전용 (/user/queue/room) — you-were-kicked, 한 세션만 거둘 때의 room.ended
+{ "eventId": "e_…", "type": "you-were-kicked", "roomId": "r_…", "at": "…", "payload": {} }</code></pre>
+      <ul>
+        <li>중복 제거는 <code>eventId</code>(채팅 실시간 배열은 <code>messageId</code> — <a href="#s7-1">7-1</a>). 순서는 같은 서버가 낸 이벤트끼리만 보장. 클라이언트는 <code>hostVersion</code>·<code>syncVersion</code>은 큰 값을, <code>viewerCount</code>는 <code>at</code>이 늦은 값을 채택.</li>
+        <li>재접속 시 이벤트 재전송은 없다. 재구독 후 스냅샷(sync·members 포함)과 최근 50개를 다시 받는다.</li>
+        <li><code>room.viewer-count</code>는 방당 2초에 최대 1회. <code>viewerCount</code>는 발행 시점의 사용자 기준 접속 수다. 계기는 사용자의 그 방 첫 연결·마지막 연결과 방장 변경이고(같은 사용자의 둘째 기기는 발행하지 않는다), 방이 끝난 뒤에는 내지 않는다. 접속 변화나 방장 변경(<code>HostChanged</code>)을 처리한 서버가 Redis <code>SET NX PX 2000</code> 잠금을 잡은 경우에만 발행, 만료 뒤 한 번 더 확인 발행. 방장 변경은 확인 발행을 예약해 접속 변화가 없어도 2초 안에 변화분을 낸다. 발행 서버는 Lua 하나로 마지막으로 알린 참여자 집합과 지금 접속 집합의 차에서 <code>joined</code>·<code>left</code>를 구하고, 알린 집합을 바꾸고, <code>memberVersion</code>을 올린다. 방장이 바뀐 것(<code>hostVersion</code>이 마지막으로 알린 값과 다름)도 변화로 쳐서 버전을 올린다. 변화가 없으면 발행하지 않는다. 2초 안에 들어왔다 나간 사람은 어느 쪽에도 없다. <code>joined</code> 항목은 <code>members</code>와 같은 모양, <code>left</code>는 userId 배열이다.</li>
+        <li>참여자 목록: 받은 <code>memberVersion</code>이 가진 값 + 1이면 <code>joined</code>를 더하고 <code>left</code>를 뺀다. 아니면(누락·브로커 폐기·5초 만료 — <a href="#s5-2">5-2</a>, 서버 저장소 초기화로 버전이 크게 뛴 경우 포함) 변화분을 버리고 스냅샷(<code>GET /v1/rooms/{id}</code>)을 다시 받는다. 방장 표시는 <code>room.host-changed</code>와 적용한 변화분의 <code>hostUserId</code> 중 <code>hostVersion</code>이 큰 쪽으로 고친다(<code>joined</code>의 <code>isHost</code>는 발행 시점 값). <code>room.host-changed</code>를 놓쳐도 다음 변화분의 버전 틈으로 알아챈다.</li>
+        <li><code>room.host-changed</code>는 같은 <code>hostVersion</code>으로 두 번 나가지 않는다(서버가 거른다). Redis 저장소가 통째로 비었다 복구된 직후는 예외다 — <code>hostVersion</code>이 큰 값을 채택하는 규칙은 그대로다. 사유는 <code>GRACE_EXPIRED</code> 하나이고, <code>host.nickname</code>·<code>nicknameCode</code>는 풀지 못하면 null(<a href="#s2-3">2-3</a>).</li>
+        <li><code>you-were-kicked</code>는 그 세션의 <code>/user/queue/room</code>으로 가고 연결은 닫히지 않는다. 그 방 구독은 서버가 이미 거뒀다(<a href="#s1-4">1-4</a>). 이 알림을 놓친 채 다시 붙은 클라이언트는 재구독이 <code>kicked</code>로 거절돼 안다.</li>
+        <li><code>room.member-kicked</code>는 구독 회수보다 먼저 나가므로 강퇴된 본인도 자기 <code>userId</code>가 담긴 이 이벤트를 <code>you-were-kicked</code>보다 먼저 받을 수 있다. 목록 갱신은 같은 이벤트를 두 번 받아도 결과가 같아야 한다.</li>
+        <li><code>room.ended</code>를 방 토픽으로 보낸 뒤 모든 연결에서 그 방 구독을 거둔다. 두 가지를 제어 메시지 하나로 보내 순서를 지킨다(<a href="#s5-2">5-2</a>). 한 세션만 거두는 경로(SUBSCRIBE 재확인·감사, 그리고 종료 집행 때 아직 구독 확인 전인 구독 — <a href="#s1-4">1-4</a>·<a href="#s5-2">5-2</a>)의 <code>room.ended</code>는 그 세션 <code>/user/queue/room</code>으로 간다 — 그 세션은 방 토픽 구독이 아직 없거나 이미 거둬졌을 수 있다. 방 토픽 방송은 종료 명령에 실린 봉투를 그대로 써서 모든 서버가 같은 <code>eventId</code>를 보낸다. 클라이언트는 두 경로를 모두 듣고, 같은 방의 <code>room.ended</code>를 두 번 받아도 한 번처럼 처리한다(두 경로의 <code>eventId</code>는 다를 수 있으니 <code>roomId</code>로 가린다).</li>
+        <li>회차 변경은 B의 <code>sync.*</code>만 따른다. A는 회차 이벤트를 따로 내지 않는다.</li>
+      </ul>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>봉투를 고정해 B·C의 이벤트도 같은 껍데기를 쓰게 했다. 방 단위 순번을 버린 이유는 1-1에 있다. 시청자 수를 2초로 묶되 Redis 잠금으로 한 서버만 발행하게 한 것은, 서버마다 따로 묶으면 2초에 N번 나가고 값이 되돌아가 보이기 때문이다. 강퇴·종료를 연결 종료가 아니라 알림으로 주는 것은 같은 연결의 다른 방을 끊지 않기 위해서다(<a href="#s1-4">1-4</a>).</p><p>참여자 변화분을 새 이벤트로 두지 않고 시청자 수 알림에 얹은 것은 둘이 같은 접속 변화에서 나오고 이미 2초로 묶여 있어서다. 더한 필드는 기존 소비자가 무시한다(<a href="#s1-2">1-2</a>). 전체 목록을 2초마다 방송하면 전송량이 인원의 제곱으로 늘고, 목록을 패널을 열 때만 REST로 받으면 그 전 변화분이 쓸모없어지고 클라이언트가 두 경로를 가져야 한다. 입장 때 전체, 이후 변화분은 SOOP·Zoom·Google Meet·Phoenix Presence·Ably가 쓰는 방식이다.</p></div></details>
+      <div class="note"><b>확정</b>참여자 목록은 스냅샷의 전체 목록 + 시청자 수 알림의 변화분이다. 방 인원 상한(09/15 POL-12, 부하 실험 뒤)이 수백 명 이상으로 정해지면 재접속 폭주 때 목록 전송이 인원의 제곱이라 다시 본다. PRD-FDH-253 SD-9.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── 5 ─── -->
+<section id="bridge">
+  <div class="sec-head"><span class="num">5</span><h2>서버 간 브리지</h2></div>
+
+  <div class="card" id="s5-1">
+    <div class="ch"><span class="k">5-1</span><h3><code>RoomEventBus</code></h3><span class="tag a">A</span> <span class="tag b">B</span> <span class="tag c">C</span></div>
+    <div class="cb">
+      <pre><code>public interface RoomEventBus {
+  /** 방의 모든 접속자(전 서버)에게 뿌린다. 봉투(eventId·at)는 A가 채운다.
+   *  domain: "room" | "sync" | "chat" → 클라이언트 목적지 /topic/rooms/{roomId}/{domain} */
+  void publish(String roomId, String domain, String type, Object payload);
+}
+
+// C 사용 예: ① messageId 발급 → ② DynamoDB 저장(비동기) → ③ 저장 성공 콜백에서 publish. payload는 실시간 배열 원소 하나(7-1)
+roomEventBus.publish(roomId, "chat", "chat.message", element);
+
+// C가 구현하고, A 브리지가 받는 서버에서 chat 도메인 이벤트마다 부른다(5-2).
+public interface ChatDelivery {
+  void deliver(String roomId, JsonNode element);   // 원소 하나(JSON 트리). 바로 돌아간다. 방별 100ms 묶음은 C 몫
+  default void flushRoom(String roomId) {}          // 방 종료 알림 직전에 불린다. 쌓아 둔 그 방 원소를 지금 내보낸다
+}</code></pre>
+      <ul>
+        <li>발행 서버도 브로커에서 되받아 뿌린다. 로컬에 먼저 뿌리지 않는다.</li>
+        <li>브로커 확인을 기다리지 않는다. 실패는 지표로만. 발행 실패한 채팅은 기록에는 남고 실시간에서만 빠질 수 있다.</li>
+        <li>A 내부의 제어 발행(강퇴·방 종료의 구독 거두기, <a href="#s5-2">5-2</a>)은 이 인터페이스가 아니며 publisher confirm을 기다린다. 상한 약 150ms, 넘거나 nack이면 예외이고 강퇴 API는 5xx로 끝난다. 강퇴 회수는 요청을 받은 서버의 로컬 연결들에서 그 방 구독을 브로커 없이 먼저 거두고, 다른 서버 몫만 제어 발행으로 보낸다. 확인은 브로커가 받았다는 뜻까지다 — 라우팅할 큐가 없어도 ack가 오므로 재연결 중이던 서버가 놓친 명령은 그 서버의 감사가 거둔다(<a href="#s5-2">5-2</a>).</li>
+        <li>순서 보장은 "같은 서버가 낸 이벤트끼리". 구현 조건: 발행 연결과 소비 연결을 나눈다(브로커가 발행을 막아도 제어 소비는 돈다). 실시간 발행 채널 서버당 1개, 제어 발행은 확인을 켠 전용 채널, 소비자는 큐마다 1(실시간·제어 따로). 받은 서버의 세션별 송신 순서는 내장 브로커 설정 <code>setPreservePublishOrder(true)</code>(A의 WebSocket 설정)가 지킨다.</li>
+        <li>지표: <code>yris.bridge.publish.failed</code>(태그 <code>reason</code>=disconnected|queue-full|stale|error) · <code>yris.bridge.dropped</code>(태그 <code>reason</code>=ttl|overflow) · <code>yris.bridge.lag</code>(타이머) · <code>yris.bridge.connected</code>(서버별 0/1 게이지, 태그 <code>connection</code>=publish|consume). 운영 반출 경로는 아직 없다(ARCH-FDH-253 §7). A 브리지 지표는 <code>ChatDelivery.deliver</code> 호출까지이고, 그 뒤 묶음 지연·버퍼 유실은 C 지표다.</li>
+        <li><code>ChatDelivery</code>는 A가 인터페이스와 기본 구현(받는 즉시 원소 1개짜리 배열로 보냄)을 두고 C가 교체한다(<a href="#s9-1">9-1</a>). 원소는 실제 경로(AMQP에서 읽은 값)와 대체 경로(<code>LocalRoomEventBus</code>가 발행 객체를 JSON으로 한 번 바꾼 값) 모두 <code>JsonNode</code>다(Jackson 3 <code>tools.jackson.databind.JsonNode</code> — Boot 4 기본, 변환은 앱 공용 <code>JsonMapper</code>). <code>deliver</code>는 브리지 소비 스레드(대체 경로는 발행 스레드)에서 불리므로 C 구현은 스레드 안전해야 하고, 예외는 A가 잡아 지표로 남긴 뒤 다음 메시지로 넘어간다.</li>
+        <li><code>flushRoom</code>은 A가 종료 명령 집행 때, 그 방 <code>room.ended</code>를 보내기 직전에 부른다. 구현은 돌아온 뒤 그 방 원소를 더 내보내지 않아야 한다(내보내는 중이던 것도 돌아오기 전에 끝낸다) — 그러지 않으면 종료 알림 뒤, 구독을 거두기 전에 그 방 채팅이 나간다. 기본은 무동작이고(받는 대로 보내는 구현은 할 일이 없다), 모아 보내는 구현(C의 100ms 묶음)은 반드시 구현한다.</li>
+      </ul>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>발신 서버가 되받아 뿌려야 코드 경로가 하나가 된다. 확인을 기다리지 않는 것은 결정 1의 "끊긴 사이 채팅 유실 수용"과 한 몸이다. 제어 발행만 확인을 기다리는 이유는 회수 명령이 조용히 사라지면 강퇴된 사람이 다른 서버에서 계속 보낼 수 있어서다. 지표 이름을 계약에 두는 이유는 부하 검증(C-08)에서 브리지 유실인지 채팅 처리 지연인지 가를 근거가 필요해서다.</p></div></details>
+    </div>
+  </div>
+
+  <div class="card" id="s5-2">
+    <div class="ch"><span class="k">5-2</span><h3>봉투와 큐 (A 내부, 참고)</h3><span class="tag a">A</span></div>
+    <div class="cb">
+      <pre><code>// 익스체인지 cowatch.rooms (topic)
+// 실시간 큐: cowatch.bridge.{instanceId}.realtime — 서버당 배타 1개(자동 삭제 없음, 연결이 닫히면 지워진다) · x-queue-type classic
+//            바인딩 room.{roomId}. x-max-length 5000 · x-overflow drop-head · x-message-ttl 5000
+//            버려진 메시지는 죽은 편지 익스체인지 cowatch.bridge.dropped(direct·durable)를 거쳐
+//            cowatch.bridge.{instanceId}.dropped(서버당 배타 1개 · classic · 길이 1,000 · 자동 확인)에서 사유별로 세고 버린다
+// 제어 큐:   cowatch.bridge.{instanceId}.control — 서버당 배타 1개(자동 삭제 없음) · x-queue-type classic
+//            바인딩 control.room.{roomId}. 길이·TTL 제한 없음
+// 제어 메시지: REVOKE { kind, roomId, userId, origin, at } · END { kind, roomId, origin, event: room.ended 봉투 전체 }
+{ "eventId": "e_…", "domain": "chat", "type": "chat.message", "roomId": "r_…",
+  "at": "2026-09-19T12:00:03.120Z", "origin": "cowatch-2", "payload": { … } }</code></pre>
+      <ul>
+        <li>자기 접속자가 있는 방의 키만 바인딩. 마지막 접속자가 사라지면 해제. 방별 참조 수와 바인드·해제는 방 단위로 직렬화한다.</li>
+        <li>브리지가 쓰는 AMQP 자원 이름은 모두 <code>cowatch.</code>로 시작한다(브로커 사용자 권한 정규식 <code>^cowatch\.</code>).</li>
+        <li>수신 서버는 <code>domain</code>으로 클라이언트 목적지를 고르고 봉투에서 <code>domain</code>과 <code>origin</code>을 벗긴 뒤 내보낸다. 단 <code>chat</code>은 봉투를 벗긴 <code>payload</code>(원소)를 <code>ChatDelivery.deliver(roomId, 원소)</code>로 넘기고, C가 방별로 100ms 모아 봉투 없는 배열 하나로 그 서버 구독자에게 내보낸다.</li>
+        <li>제어 메시지(방 구독 거두기)는 제어 큐. 실시간 큐의 폐기 정책과 무관.</li>
+        <li>제어 메시지는 방 키 <code>control.room.{roomId}</code> 하나로 보낸다. 강퇴 회수는 페이로드에 대상 <code>userId</code>를 담고, 받은 서버는 그 사용자 연결들에서 그 방 구독만 거두고 <code>you-were-kicked</code>를 보낸다(연결 유지).</li>
+        <li>방 종료는 <code>room.ended</code> 본문을 제어 메시지 하나에 실어 보내고, 받은 서버가 그 방 구독자에게 <code>room.ended</code>를 보낸 뒤 그 방 구독을 거둔다.</li>
+        <li>AMQP 재연결·소비자 재시작 시 로컬 접속 표를 훑어 바인딩 전부 재선언. 큐 이름에 인스턴스 id. 브로커가 끊겼거나(장애·정비) 바인딩 확인이 1초 안에 오지 않을 때 들어온 SUBSCRIBE는 확인 없이 수락해 접속에 올리고, 바인딩은 재연결 때 재선언으로 따라온다. 그 사이 놓친 강퇴·종료는 감사가 거둔다.</li>
+        <li>감사: 재선언 직후와 주기(약 10초)마다 로컬 접속 표의 (연결, 방) 쌍을 방 상태·강퇴 표시와 대조해 그 방 구독을 거둔다 — 끝났거나 없는 방은 그 세션 <code>/user/queue/room</code>으로 <code>room.ended</code>, 강퇴는 <code>you-were-kicked</code>, 비참여는 <code>/user/queue/errors</code>로 <code>not-a-member</code>(<code>destination</code>에 그 방 목적지). 연결은 유지한다. 감사는 종료 사유를 알 수 없으므로(<code>RoomAccess.find</code>의 스냅샷에 사유가 없고, 없는 방은 읽을 곳도 없다) 이 경로의 <code>room.ended</code>는 <code>reason: null</code>이다(<a href="#s1-2">1-2</a>). 확장은 사유가 null이면 사유 없는 종료 안내를 그린다. 끊긴 동안 라우팅되지 못했거나 발행에 실패한 제어 메시지의 안전망이다.</li>
+        <li>브로커는 Amazon MQ for RabbitMQ 4.3 단일 인스턴스(<code>mq.m7g.medium</code>)다. 기본 한도는 노드당 연결 100·채널 500·메시지 512KB다. 서버당 연결 2개(발행·소비)라 연결로는 태스크 50대, 서버당 채널 최대 16이라 채널로는 약 31대까지 든다. 주 1회 KST 새벽 정비(최대 2시간) 동안 실시간이 멈춘다(ARCH-FDH-253 SD-14).</li>
+      </ul>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>큐 길이 상한과 TTL은 느린 서버 하나가 브로커 메모리를 채워 발행자 전체를 막는 상황(RabbitMQ 메모리 경보)을 막는다. 제어 큐를 분리한 이유는 강퇴·종료 명령이 부하 중 drop-head로 버려지면 다른 서버의 강퇴 대상 구독이 살아남기 때문이다. 강퇴 대상은 반드시 그 방에 접속해 있으므로 방 키만으로 닿고, 사용자별 바인딩을 따로 두지 않는다. 종료 알림을 실시간 큐와 제어 큐로 나눠 보내면 소비자가 달라 거두기가 먼저 처리되거나 알림이 버려질 수 있어 한 메시지로 묶었다. 배타 큐는 연결과 함께 사라지고 런타임 바인딩은 자동 재선언되지 않으므로 재연결 처리가 없으면 그 서버의 접속자 전원이 조용히 아무것도 못 받는다.</p><p>채팅 100ms 묶음을 받는 서버에서 하는 이유는, 보내는 서버에서 묶으면 방이 서버 N대에 걸칠 때 시청자 한 명이 받는 프레임이 초당 10개에서 10×N개로 늘기 때문이다. 묶음은 채팅에만 있는 규칙이라 C가 구현하고, 브리지는 도메인 분기 한 줄로 넘기기만 한다.</p></div></details>
+    </div>
+  </div>
+</section>
+
+<!-- ─── 6 ─── -->
+<section id="from-b">
+  <div class="sec-head"><span class="num">6</span><h2>B와 주고받는 것</h2></div>
+
+  <div class="card" id="s6-1">
+    <div class="ch"><span class="k">6-1</span><h3><code>CatalogClient</code>와 작품 REST</h3><span class="tag b">B 제공</span> <span class="tag a">A 소비</span></div>
+    <div class="cb">
+      <pre><code>public interface CatalogClient {
+  Optional&lt;SupportedTitle&gt; findSupportedTitle(long cowatchTitleId);
+}
+public record SupportedTitle(long cowatchTitleId,
+                             Long animeId,               // 이은 우리 작품 ID, 없으면 null
+                             AnimeTitle title,           // TMDB 작품명
+                             String coverAssetKey,       // 목록용 포스터(16:9) S3 키, nullable
+                             String bannerAssetKey,      // 메인 배너용 포스터(5:2) S3 키, nullable
+                             List&lt;Season&gt; seasons) {}
+public record AnimeTitle(String ko, String en) {}   // 둘 다 nullable, 없는 언어는 null 그대로 (1-2)
+public record Season(int number, List&lt;Episode&gt; episodes) {}   // number: 같이보기 시즌(어드민이 정함, 기본 TMDB)
+public record Episode(long cowatchEpisodeId,
+                      Long episodeId,            // 이은 우리 회차 ID, 없으면 null
+                      int number,                // 시즌 안 화(어드민이 정함, 기본 TMDB)
+                      String netflixVideoId, String netflixUrl,
+                      String urlStatus,          // OK | MISSING | FAILED
+                      Integer runtimeSec) {}     // 회차 길이(초), 없으면 null</code></pre>
+      <div class="tbl"><table>
+        <thead><tr><th>메서드·경로</th><th>인증</th><th>응답</th><th>소비자</th></tr></thead>
+        <tbody>
+          <tr><td><code>GET /v1/cowatch/titles?query=&amp;page=</code></td><td>선택</td><td><code>{items:[{cowatchTitleId, animeId, title:{ko, en}, coverAssetUrl}], page, size, total}</code>. <code>coverAssetUrl</code>은 목록용 포스터 키에 B가 CDN 주소를 붙인 절대 URL이고 방 요약의 <code>anime.coverAssetUrl</code>과 같은 그림이다. 키가 없으면 null. <code>size</code>는 서버 고정 20(요청 파라미터 없음). <code>page</code>는 1부터. <code>query</code>는 TMDB 작품명 한·영과 맞추고, core 작품 검색과 같은 정규화(NFKC → 소문자 → 공백·구두점 제거)·순위(완전 → 앞부분 → 부분 일치)를 쓴다. 같은 순위 안과, 검색어가 없거나 정규화 뒤 빈 경우는 가이드가 있는 작품(<code>animeId</code>가 있는 작품)을 먼저 두고 그 안에서 작품명 순(한국어 이름, 없으면 영어 이름, 한국어 정렬 규칙 <code>ko-x-icu</code>, 같으면 <code>cowatchTitleId</code>)이다</td><td>웹 생성 폼, 로비 작품 칸</td></tr>
+          <tr><td><code>GET /v1/cowatch/titles/{cowatchTitleId}</code></td><td>선택</td><td><code>SupportedTitle</code> 전체(<code>coverAssetKey</code>·<code>bannerAssetKey</code>는 빼고 — 1-2)</td><td>웹 생성 폼, 확장 회차 이동</td></tr>
+        </tbody>
+      </table></div>
+      <div class="use"><b>A가 하는 일</b>방 생성 시 지원 여부·회차 범위 검증. <code>urlStatus</code>가 OK가 아니어도 생성 허용. 스냅샷마다 호출(B는 캐시 없이 자기 DB를 읽는다). 같이보기 작품 ID·이은 우리 <code>animeId</code>·작품명 <code>{ko, en}</code>을 방 스냅샷·방 요약의 <code>anime</code>에 옮기고(ID를 싣는 칸 이름은 <a href="#s4-1">4절</a> 소유자가 정한다), <code>coverAssetKey</code>·<code>bannerAssetKey</code>에는 A가 CDN 주소를 붙여 <code>coverAssetUrl</code>·<code>bannerAssetUrl</code>로 싣는다 — 배너 키가 없으면 배너 주소를 목록용 키로 만든다(<a href="#s4-1">4-1</a>).</div>
+      <div class="use"><b>B가 하는 일</b>지원 작품은 어드민이 공개하고 지우지 않은 같이보기 작품 전부이고, 작품·회차는 같이보기 ID로 가리킨다. 같이보기 작품 하나가 조회의 작품 하나다(우리 작품 하나에 여럿이 이어져도 합치지 않는다). 우리 작품·회차 연결은 조건이 아니며, 이어져 있으면 <code>animeId</code>·<code>episodeId</code>에 싣고 아니면 null이다. 작품명은 TMDB 작품명이다. 시즌·화 번호는 어드민이 정한 값이다. 기본은 TMDB 시즌·화이고, 어드민이 작품마다 TMDB 에피소드 그룹을 고르거나 회차마다 번호를 고치면 바뀐다. 번호가 바뀌어도 <code>cowatchEpisodeId</code>는 그대로다. TMDB에 없어 어드민이 직접 추가한 회차도 같은 모양으로 나간다. 시즌은 시즌 번호로 묶고, 순서는 시즌 번호, 그 안은 화 순이다. 목록용·배너용 포스터 키는 어드민이 넣은 값이다(배너가 없다고 목록용 키로 채우지 않고 null로 준다 — 대체는 A가 주소를 붙일 때). 모든 값을 B 자기 DB(<code>yris_cowatch</code>)에서 읽고 core를 부르지 않는다. <code>urlStatus</code>는 링크가 있으면 <code>OK</code>, 없거나 넷플릭스에서 사라지면 <code>MISSING</code>이고 <code>FAILED</code>는 보내지 않는다. 가이드 여부는 싣지 않는다 — 필요한 쪽은 <code>animeId</code>로 core에서 따로 받는다(그 core API는 지금 없다). 없는 작품 상세는 404 <code>cowatch-title-not-found</code>.</div>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>노션 B-01 완료 기준을 A가 소비하는 형태로 옮겼다. 자바 인터페이스와 REST가 같은 필드 정의를 쓰면 웹 폼·확장·A 검증이 하나의 정의를 본다. 단 REST 응답은 <code>coverAssetKey</code>를 뺀 응답 DTO로 내보낸다(레코드를 그대로 직렬화하지 않는다 — 1-2). B 구현 전엔 예시 작품 두 개짜리 대체 구현으로 개발한다.</p><p>작품·회차를 같이보기 ID로 가리키는 것은 가이드 작품이 없는 작품도 같이볼 수 있게 하기 위해서다. 우리 작품 ID로 가리키면 잇지 않은 작품은 공개해도 빠지고, 어드민이 연결을 떼는 순간 공개 작품이 목록에서 사라진다. 이름은 TMDB 값으로, 번호는 TMDB 값에서 출발해 어드민이 맞춘 값으로 주면 연결과 무관하게 모든 작품이 같은 규칙으로 나간다. 가이드가 있는 작품을 앞에 두는 것은 방을 열 작품을 고를 때 가이드도 함께 볼 수 있는 작품부터 보이기 위해서다. 목록을 20개씩 나눠 주므로 이 순서는 서버가 정한다 — 웹이 받은 쪽 안에서만 다시 정렬하면 둘째 쪽의 가이드 작품이 앞으로 오지 않는다. 검색어가 있으면 찾는 작품이 먼저 나와야 해서 일치 순위가 가이드보다 앞선다. 이름 순에 한국어 정렬 규칙을 지정한 것은 DB 기본 규칙이 한글을 가나다순으로 놓지 않기 때문이다.</p></div></details>
+      <div class="note"><b>확정</b>① 필드는 위와 같고 <code>urlStatus</code>는 <code>OK</code>·<code>MISSING</code>만 보낸다. ② B는 core를 부르지 않는다 — 작품명·번호·커버·검색이 모두 B DB 값이다. ③ 관리자 선정 API는 admin-api <code>/v1/cowatch-titles/*</code>(FDH-230). ④ <code>title {ko, en}</code>과 <code>coverAssetKey</code>·<code>bannerAssetKey</code>(어드민이 넣은 목록용·배너용 포스터 S3 키, 없으면 null)를 준다. ⑤ 가이드 여부 칸은 없다. ⑥ 작품 목록 REST 항목은 목록용 포스터 주소 <code>coverAssetUrl</code>을 싣고 키는 싣지 않는다(FDH-230 SD-43). ARCH-FDH-230.</div>
+      <div class="note"><b>주의</b>이 절을 쓰는 클린챗 줄(<a href="#s7-1">7-1</a>, 의현)은 소유자 반영 대기다. 반영 전까지 7-1 「가이드 분기는 작품 단위 <code>guideSupported</code>」는 옛 판이다.</div>
+    </div>
+  </div>
+
+  <div class="card" id="s6-2">
+    <div class="ch"><span class="k">6-2</span><h3><code>SyncStateProvider</code></h3><span class="tag b">B 제공</span> <span class="tag a">A</span> <span class="tag c">C 소비</span></div>
+    <div class="cb">
+      <pre><code>public interface SyncStateProvider {
+  Optional&lt;SyncState&gt; current(String roomId);   // 읽기만. B 상태가 있으면 돌려주고 없으면 empty. A 방 상태는 보지 않는다(끝난 방 null은 A, 4-1)
+}
+public record SyncState(EpisodeRef episode, boolean playing, long positionMs, Instant referenceAt,
+                        long syncVersion, OttRef ott) {}</code></pre>
+      <div class="use"><b>소비</b>A는 스냅샷 <code>sync</code>를 이걸로 채운다(여섯 칸). C는 채팅 로그의 기준 시점을 여기서 얻는다. 재생 상태·방장 보고·종료 회차 같은 칸은 <code>SyncState</code>에 없고 아래 B 본문에만 있다. 확장은 입장 때 그 칸이 필요하면 <code>GET /v1/rooms/{id}/sync</code>를 한 번 부른다.</div>
+      <div class="use"><b>읽기만</b><code>current()</code>는 상태를 만들지 않는다. A의 <code>find()</code>·복구가 이 메서드를 부르므로 여기서 만들면 서로를 끝없이 부른다. 상태를 새로 만드는 곳은 B의 입구(<code>RoomCreated</code>, 조회 <code>GET /v1/rooms/{id}/sync</code>, 방장 보고, 침묵 스윕)뿐이다(<a href="#s3-3">3-3</a>). <code>current()</code>는 B 상태만 본다. 열린 방인지는 보지 않고, 끝난 방의 스냅샷 <code>sync</code>를 null로 두는 것은 A다(<a href="#s4-1">4-1</a>). <code>stub</code> 프로파일에서는 <code>FixedSyncStateProvider</code>가 이 자리다(<a href="#s9-1">9-1</a>).</div>
+      <div class="use"><b>B 본문</b><code>SyncStateResponse</code>는 <code>GET /v1/rooms/{id}/sync</code> 200 응답이고, <a href="#s6-3">6-3</a> <code>sync.state</code> 방송 <code>payload</code>도 같은 스무 칸이다. 위치는 응답·방송 순간 기준이다. 칸 순서는 아래 표와 같다.</div>
+      <div class="tbl"><table>
+        <thead><tr><th>칸</th><th>타입</th><th>null</th><th>뜻</th></tr></thead>
+        <tbody>
+          <tr><td><code>episode</code></td><td>회차 참조(<a href="#s1-1">1-1</a>)</td><td>아님</td><td>지금 회차. <code>SyncState</code>와 같음</td></tr>
+          <tr><td><code>status</code></td><td>문자열</td><td>아님</td><td>재생 상태 <code>PREPARING</code>(준비중)·<code>PLAYING</code>(재생)·<code>PAUSED</code>(중지)·<code>BUFFERING</code>(방장 버퍼링)·<code>AD</code>(방장 광고). 뒤 둘은 중지처럼 위치가 흐르지 않는다</td></tr>
+          <tr><td><code>playing</code></td><td>불리언</td><td>아님</td><td><code>status == PLAYING</code>. <code>SyncState</code>와 같음</td></tr>
+          <tr><td><code>positionMs</code></td><td>정수 ≥ 0</td><td>아님</td><td><code>referenceAt</code> 시점 위치. 마지막으로 받아들인 방장 보고 위치에서 계산한다. 러닝타임으로 자르지 않는다</td></tr>
+          <tr><td><code>referenceAt</code></td><td>ISO-8601 UTC, 밀리초 세 자리</td><td>아님</td><td>위치를 계산한 순간(Redis 시각). 재생 중이면 지금 위치 = <code>positionMs</code> + (지금 − <code>referenceAt</code>)</td></tr>
+          <tr><td><code>syncVersion</code></td><td>정수</td><td>아님</td><td>받아들인 Redis 시각(ms), 이전 값 이하이면 이전 값 + 1(<a href="#s1-1">1-1</a>). 방송하지 않고 저장만 한 보고도 올린다</td></tr>
+          <tr><td><code>changeVersion</code></td><td>정수</td><td>아님</td><td>마지막 바뀜(<code>cause</code>가 <code>tick</code>이 아닌 방장 보고)을 받아들인 <code>syncVersion</code>. 모든 방송에 담는다</td></tr>
+          <tr><td><code>reportSeq</code></td><td>정수 ≥ 1</td><td>첫 보고 전·방장 교체 뒤 null</td><td>마지막으로 받아들인 방장 보고 순번</td></tr>
+          <tr><td><code>reportIntervalMs</code></td><td>정수</td><td>아님</td><td>서버가 정한 방장 보고 간격(ms). 방장만 쓴다</td></tr>
+          <tr><td><code>hostReporting</code></td><td>불리언</td><td>아님</td><td>방장 보고가 이어지는지. 침묵 마감·방장 교체 뒤 false, 다음 보고를 받아들이면 true</td></tr>
+          <tr><td><code>hostGraceMs</code></td><td>정수</td><td>아님</td><td>방장 유예 길이(ms). 설정 <code>yris.presence.grace-period</code> 값</td></tr>
+          <tr><td><code>completed</code></td><td>불리언</td><td>아님</td><td>종료 회차가 끝났다. 참이면 이후 상태가 바뀌지 않는다</td></tr>
+          <tr><td><code>finalEpisode</code></td><td>불리언</td><td>아님</td><td>지금 회차가 종료 회차(범위 끝, 또는 그 뒤 범위 회차가 모두 링크 없음)</td></tr>
+          <tr><td><code>ott</code></td><td>OTT 참조(<a href="#s4-1">4-1</a>)</td><td>아님</td><td>지금 회차의 넷플릭스 이동 정보. <code>SyncState</code>와 같음</td></tr>
+          <tr><td><code>cause</code></td><td>문자열</td><td>REST는 초기화 뒤 바뀜이 없으면 null</td><td>방송은 이번 방송 원인, REST는 마지막 바뀜 원인(<a href="#s6-3">6-3</a>)</td></tr>
+          <tr><td><code>skip</code></td><td>문자열</td><td>예</td><td>방장이 넷플릭스 건너뛰기 버튼으로 옮긴 <code>seek</code> 보고의 방송에만 <code>intro</code>(오프닝)·<code>recap</code>(지난 줄거리). 그 밖의 방송과 REST는 null. 저장하지 않는다(SPEC-FDH-376)</td></tr>
+          <tr><td><code>autoPlayInMs</code></td><td>–</td><td>늘 null</td><td>쓰지 않는다. 한 릴리스 동안 중립값으로만 담고 그 뒤 뺀다</td></tr>
+          <tr><td><code>autoPlayArmed</code></td><td>불리언</td><td>아님</td><td>늘 false. 위와 같음</td></tr>
+          <tr><td><code>runtimeMs</code></td><td>–</td><td>늘 null</td><td>위와 같음</td></tr>
+          <tr><td><code>requestId</code></td><td>–</td><td>늘 null</td><td>위와 같음</td></tr>
+        </tbody>
+      </table></div>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>노션 계약 표 "B → 현재 회차와 기준 재생 상태 → C 및 확장"의 자리다. 이 자리가 없으면 C-05(채팅 로그의 Sync 시점)가 착수 기준을 잃는다.</p></div></details>
+      <div class="note"><b>확정</b>도메인 이름은 <code>sync</code>(목적지·필드·이벤트 접두어·<code>syncVersion</code>). 노션·Jira의 [SYNC]와 맞췄다. ARCH-FDH-233.</div>
+    </div>
+  </div>
+
+  <div class="card" id="s6-3">
+    <div class="ch"><span class="k">6-3</span><h3>싱크 방송·보고·사건</h3><span class="tag b">B 발행</span> <span class="tag a">A 소비</span></div>
+    <div class="cb">
+      <pre><code>// B가 클라이언트에 뿌리는 것 (RoomEventBus, domain "sync") — type은 sync.state 하나
+{ "type": "sync.state",
+  "payload": { "episode": { "cowatchEpisodeId": 4131, "season": 2, "episode": 5 },
+               "status": "PAUSED", "playing": false, "positionMs": 724000,
+               "referenceAt": "2026-10-07T12:00:00.123Z", "syncVersion": 1791374400123,
+               "changeVersion": 1791374400123, "reportSeq": 11, "reportIntervalMs": 30000,
+               "hostReporting": true, "hostGraceMs": 60000,
+               "completed": false, "finalEpisode": false,
+               "ott": { "provider": "NETFLIX", "videoId": "81004131", "url": "https://www.netflix.com/watch/81004131", "urlStatus": "OK" },
+               "cause": "pause",
+               "autoPlayInMs": null, "autoPlayArmed": false, "runtimeMs": null, "requestId": null } }
+
+// 방장 확장이 B에 보내는 것: SEND /app/rooms/{id}/sync. 헤더 x-request-id는 보지 않는다
+{ "type": "report", "seq": 11, "hostVersion": 0, "cowatchEpisodeId": 4131,
+  "netflixVideoId": "81004131", "positionMs": 724000, "status": "PAUSED", "cause": "pause" }
+
+// B가 서버 안에 알리는 것 (ApplicationEvent. A 리스너는 @Async, 멱등)
+public record EpisodeChanged(String roomId, EpisodeRef episode, long syncVersion, Instant at) {}
+public record EpisodeCompleted(String roomId, EpisodeRef episode, long syncVersion, Instant at) {}   // 회차가 끝날 때마다. 건너뛴 링크 없는 회차도</code></pre>
+      <div class="tbl"><table>
+        <thead><tr><th>SEND <code>type</code></th><th>본문</th><th>누가</th></tr></thead>
+        <tbody>
+          <tr><td><code>report</code></td><td><code>seq</code> · <code>hostVersion</code> · <code>cowatchEpisodeId</code> · <code>netflixVideoId</code> · <code>positionMs</code> · <code>status</code>(<code>PLAYING</code>·<code>PAUSED</code>·<code>BUFFERING</code>·<code>AD</code>·<code>ENDED</code>) · <code>cause</code>(<code>tick</code>·<code>play</code>·<code>pause</code>·<code>seek</code>·<code>buffer</code>·<code>ad</code>·<code>episode</code>·<code>newhost</code>) · 선택 <code>skip</code>(<code>intro</code>·<code>recap</code> — <code>seek</code>일 때만 받고, 그 밖이면 이 칸만 버린다)</td><td>방장. 방장이 아니면 알림 없이 버린다</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><b>방송</b>: <code>payload</code>는 <a href="#s6-2">6-2</a> B 본문 스무 칸이다. 방장 보고를 받아들인 서버가 그 자리에서 전체 상태를 보내고, 침묵 마감·방장 교체 때도 한 번 보낸다. 주기 보고(<code>tick</code>)가 마지막 방송 뒤 보고 간격의 절반 안에 오면 저장만 하고 보내지 않는다. 주기 재방송은 없다. <code>positionMs</code>·<code>referenceAt</code>은 보내는 순간 기준으로 다시 계산해 담는다. <code>cause</code>는 보고 <code>cause</code> 그대로이거나 서버 방송 <code>interval</code>·<code>host-changed</code>·<code>silence</code>다.</li>
+        <li><b>보고</b>: 답은 없다. 방장은 방송의 <code>reportSeq</code>로 반영을 알고 <code>reportIntervalMs</code>로 간격을 맞춘다. 순서는 (<code>hostVersion</code>, <code>seq</code>) 쌍으로 비교하고 <code>newhost</code>는 순번과 관계없이 받는다. 방장 아님·순번 역행·다른 회차·끝난 방·형식 위반은 <code>/user/queue/errors</code>(<a href="#s1-3">1-3</a>)로 보내지 않고 버린다. B 슬러그는 조회 REST의 <code>sync-unavailable</code>(503) 하나이고, 공통 <code>not-a-member</code>·<code>kicked</code>·<code>room-ended</code>·<code>room-not-found</code>도 쓴다(SPEC-FDH-233-sync-api).</li>
+        <li><b>회차 끝</b>: 방장이 「다음 화」로 연 다음 회차의 <code>episode</code> 보고(범위 안 다음 회차만, 그 밖은 버린다)와, 종료 회차에서 방장 보고 위치가 저장 러닝타임 이상이거나 <code>status</code>가 <code>ENDED</code>일 때다. 방장 끝내기는 없다.</li>
+        <li>B는 <strong>회차가 끝날 때마다</strong> <code>EpisodeCompleted</code>를 발행하고 즉시 반환한다. 링크 없는 회차를 건너뛰면 건너뛴 회차마다 <code>EpisodeCompleted</code>를 차례로 내고, 다음 회차로 넘어가면 <code>EpisodeChanged</code>를 낸다. 범위 끝이 링크 없는 방도 범위 끝 회차 완료로 닫힌다. 종료 여부는 A가 범위 끝 회차의 <code>cowatchEpisodeId</code>와 비교해 판단한다.</li>
+        <li>A 리스너는 완료 회차가 방의 종료 회차(<code>episodeRange.end</code>)와 같으면 <code>RoomLifecycle.end(EPISODE_COMPLETED)</code>를 부르고, 아니면 무시한다. <code>end</code>가 멱등(이미 끝난 방도 성공, 첫 사유 유지)이라 중복·역순 사건을 따로 막지 않는다. 종료는 발생 서버 한 곳에서만.</li>
+        <li>발행 직후 서버가 죽으면 완료 처리가 유실될 수 있다. 그 방은 접속자가 빠지면 빈 방 60초 규칙으로 닫히므로 영구 고아는 없다(수용).</li>
+        <li>B는 회차 판정의 주인, A는 방 수명의 주인. A가 회차를 바꾸는 일은 없다.</li>
+      </ul>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>브리지 가로채기(2판 이전)는 N대 서버 전부에서 실행되어 종료가 N번 시도되는 문제가 있었고, 3판의 직접 호출은 B의 STOMP 스레드가 A의 RDS 갱신·브로커 발행을 기다리게 했다. 같은 프로세스 이벤트로 두면 한 번만 실행되면서 B는 즉시 반환하고, 서버 안 통신 수단이 ApplicationEvent 하나로 통일된다(멘토 교훈 "코어 API는 원자적으로, 파생은 이벤트로"). 노션 경계표 "회차 완료 감지는 B-07, 방 종료 실행은 A-06" 그대로다.</p></div></details>
+      <div class="note"><b>확정</b>자동 종료 조건은 설정한 종료 회차 완료 시 종료, 중간 회차는 이어짐이다. PRD-FDH-253 SD-5.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── 7 ─── -->
+<section id="with-c">
+  <div class="sec-head"><span class="num">7</span><h2>C와의 접점</h2></div>
+  <div class="card" id="s7-1">
+    <div class="ch"><span class="k">7-1</span><h3>C가 쓰는 것, C가 정하는 것</h3><span class="tag c">C</span></div>
+    <div class="cb">
+      <div class="tbl"><table>
+        <thead><tr><th>항목</th><th>규약</th></tr></thead>
+        <tbody>
+          <tr><td>전송·수신</td><td><code>/app/rooms/{id}/chat</code> · <code>/topic/rooms/{id}/chat</code>. A 인터셉터가 "구독 중" 확인 후 도착. REST <code>GET …/messages</code>는 C가 <code>requireMember()</code> 직접 호출</td></tr>
+          <tr><td>중복·누락(C-01)</td><td><code>receipt</code> 헤더를 달아 구독 → RECEIPT를 받은 뒤 최근 50개 조회(<a href="#s1-4">1-4</a> 처리 순서). 응답 항목·실시간 수신 모두 <code>messageId</code>. 클라이언트는 <code>messageId</code>로 겹침 제거. 재접속도 입장과 같은 절차로 최근 50개를 다시 받는다 — 기존 목록과 겹치는 <code>messageId</code>가 하나라도 있으면 병합, 하나도 없으면 끊긴 사이 50개 넘게 쌓인 것으로 보고 새 50개로 교체. 보장 범위는 입장·재접속 경계. 참여하지 않은 사용자와 끝난 방은 최근 50개를 볼 수 없다(<code>requireMember</code>의 <code>not-a-member</code>·<code>kicked</code>·<code>room-ended</code>·<code>room-not-found</code>)</td></tr>
+          <tr><td><code>messageId</code></td><td>C 서버가 수신 시 발급(UUID v7 — 서버 수신 시각이 앞 48비트에 담긴다). 발급 → DynamoDB 저장(비동기 클라이언트, 수신 스레드는 기다리지 않음) → <b>저장 성공 뒤에만</b> publish. 저장이 실패하면 방송하지 않고 보낸 연결에 일시 실패를 알린다 — 안내 종류를 빼고 화면에 나온 메시지는 모두 저장돼 있다. 정렬은 서버 순번 없이 <code>messageId</code> 순</td></tr>
+          <tr><td>request ID</td><td>채팅 SEND 헤더 <code>x-request-id</code> <b>필수</b>(1-3의 오류 짝짓기 값과 같은 값). 재전송 때 같은 값을 보내면 같은 <code>messageId</code>로 저장·방송된다(멱등 키, 3분). 서버가 실시간 원소 <code>c</code>와 REST <code>requestId</code>로 옮겨 싣는다. 본문에 별도 ID 필드는 없다</td></tr>
+          <tr><td>실시간 형식</td><td><code>/topic/rooms/{id}/chat</code>은 이벤트 봉투 없이 <b>원소 배열 하나</b>를 보낸다. 받는 서버에서 C가 방별로 100ms 모아 보낸다(<code>ChatDelivery</code>, <a href="#s5-2">5-2</a>). 원소 키: <code>i</code> messageId · <code>u</code> userId · <code>n</code> 닉네임 · <code>k</code> 닉네임 코드 · <code>b</code> 본문 · <code>c</code> request ID · <code>f</code> 처리 상태 · <code>t</code> 메시지 종류(<code>join</code>·<code>notice</code>, 일반 채팅이면 생략). 기본값·빈 값은 생략(해소 실패면 <code>n</code>·<code>k</code> 없음, 통과면 <code>f</code> 없음), 모르는 키는 무시. 입장 알림 원소는 <code>i</code>·<code>u</code>·<code>n</code>·<code>k</code>·<code>t</code>만 싣는다(<code>b</code>·<code>c</code> 없음). 연결은 permessage-deflate. REST와 서버 내부 브리지의 봉투는 그대로</td></tr>
+          <tr><td>발신자·시각</td><td>REST는 <code>sender: {userId, nickname, nicknameCode}</code>(해소 실패 시 닉네임 둘 null), 실시간은 <code>u</code>·<code>n</code>·<code>k</code>. 시각 필드는 싣지도 저장하지도 않는다 — <code>messageId</code>의 앞 48비트(밀리초)가 서버 수신 시각이다</td></tr>
+          <tr><td>메시지 종류</td><td>SEND 본문 <code>{"text", "kind"}</code> — <code>kind</code>는 선택이고 없으면 일반 채팅. <code>notice</code>(안내)는 시스템 계정만 보낼 수 있고 <b>저장하지 않고</b> 실시간으로만 방송한다 — 최근 50개에 없다. <code>join</code>과 모르는 값은 <code>chat-invalid-request</code>. REST 항목은 <code>kind</code>(일반 채팅 <code>null</code> · 입장 <code>"join"</code>)</td></tr>
+          <tr><td>입장 알림</td><td>C가 <code>RoomJoined</code>(<a href="#s3-3">3-3</a>)를 비동기로 받아, 시스템 계정이 아니고 그 방 입장 알림이 켜져 있으면 <code>kind: "join"</code> 항목(<code>userId</code> = 입장한 사람, 본문·request ID 없음)을 저장한 뒤 방송한다. 저장 실패는 로그만 남기고 버린다. 최근 50개에 들어가고, 신고 대상이 아니다</td></tr>
+          <tr><td>채팅 방 설정</td><td><b>방 단위 설정</b>(cowatch RDS <code>chat_room_setting</code>, 행이 없으면 켜짐). <code>GET /v1/rooms/{id}/chat-settings</code>(<code>requireMember</code>) · <code>PUT</code>(<code>requireMember</code> 다음 <code>requireHost</code> — 참여자가 아니면 <code>not-a-member</code>, 방장이 아니면 <code>not-host</code>) <code>{joinNotice}</code>. 설정 이벤트는 없다 — 방장 화면이 열 때 읽는다</td></tr>
+          <tr><td>도배·채금</td><td>도배는 C 채팅 핸들러가 입력 검증 뒤 멱등 확인과 한 Redis 스크립트로 판정하고 <code>chat-rate-limited</code>(429, 남은 시간 필드 없음)로 통지. <code>@Order(RATE_LIMIT)</code> 인터셉터 자리는 서버 보호용 제한을 위해 남긴다. 채금은 C의 SEND 인터셉터에서 버리고 <code>chat-muted</code> 통지, <code>POST /v1/rooms/{id}/mutes</code>(<code>requireHost</code>). 카운터·상태는 C가 Redis</td></tr>
+          <tr><td>클린챗</td><td><b>계정 단위 설정</b>(cowatch RDS, 행이 없으면 켜짐). <code>GET</code>·<code>PUT /v1/chat/settings/cleanbot</code> <code>{enabled}</code>. 방 단위 설정·설정 이벤트는 없고, 내 다른 기기는 다음 입장 때 새 값을 읽는다. 서버는 메시지마다 욕설을 판정해 처리 상태 코드(문자열)를 싣고 <b>원문 그대로</b> 모두에게 같은 프레임으로 방송·저장한다 — 실시간 <code>f</code>(통과면 생략), REST·저장 <code>moderation</code>(통과도 명시). 클라이언트가 자기 설정에 따라 가림 문구로 그리거나 원문을 보인다. 스포일러는 비동기 배치 판정이라 실시간 플래그가 없다. 가이드 분기는 작품 단위 <code>guideSupported</code></td></tr>
+          <tr><td>차단</td><td>브리지에 수신자별 필터 없음 → 클라이언트가 작성자 <code>userId</code>로 숨김(빈자리를 채우지 않음). 서버는 실시간·최근 50개 모두 차단과 무관하게 그대로 보낸다. 차단 목록은 cowatch RDS — <code>GET /v1/blocked-users</code>(UID 전부, 익스텐션이 패널을 열 때 받음) · <code>GET /v1/blocked-users/profiles</code>(최근 차단순, UID마다 <code>nickname</code>·<code>nicknameCode</code>를 붙임 — 해소 실패 시 둘 null. 웹 프로필 화면이 받음) · <code>PUT /v1/blocked-users/{userId}</code>(차단 — 멱등, 사용자당 [비공개]명) · <code>DELETE /v1/blocked-users/{userId}</code>(해제 — 멱등, 행을 지워 상한에서 빠짐). 해제는 웹 프로필 화면에서만 하고, 익스텐션에는 패널을 다시 열 때 받는 목록으로 반영된다</td></tr>
+          <tr><td>신고</td><td><code>POST /v1/rooms/{roomId}/messages/{messageId}/reports</code> <code>{reason, reasonText}</code>. 인증만 통과하면 처리 구분과 무관하게 본문 없는 200(401·5xx만 예외). 입장 알림 항목은 대상 없음으로 거부한다. 기록은 cowatch RDS, UID 외 개인정보·IP 없음</td></tr>
+          <tr><td>강퇴</td><td>이후 전송·구독만 막힘. 기존 메시지는 남고 C는 <code>room.member-kicked</code>를 소비하지 않음</td></tr>
+          <tr><td>로그 재료</td><td>IP는 <code>ConnectionInfo</code>, 기준 Sync 시점은 <code>SyncStateProvider</code></td></tr>
+        </tbody>
+      </table></div>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>C의 노션 티켓이 A에게 요구하는 것은 "참여 권한과 사용자 식별"뿐이라 그 둘을 인터셉터와 해석기로 넘겼다. 중복·누락 규칙을 <code>messageId</code> 집합으로 두는 이유는 방 단위 순번을 버렸기 때문이고, 채팅 순번은 어차피 다른 도메인 이벤트와 섞여 비연속이라 갭으로 누락을 감지할 수 없었다. 차단을 클라이언트 측으로 두는 것은 방 목적지가 전원에게 같은 프레임을 뿌리는 구조의 필연이다.</p><p>저장 확인 뒤 방송은, 발급 → 방송 → 뒤에서 저장 사이에 서버가 교체되면 메모리 안 재시도가 사라져 화면에는 있고 저장에는 없는 메시지가 생기는 것을 막는다(ARCH-FDH-237 LD-2). 봉투 없는 100ms 배열 · 한 글자 키 · 압축은 방 100개 × 평균 500명 규모에서 송신+CPU 요금을 봉투 그대로보다 약 1/5로 줄인다(메시지당 508B → 98B, ARCH-FDH-237 LD-6).</p></div></details>
+      <div class="note"><b>확정</b>① 중복·누락 규칙 — 구독 확인 뒤 조회, 재접속도 같은 조회(ARCH-FDH-237 LD-5·LD-10). ② 비참여자·끝난 방의 최근 50개 열람 불허(ARCH-FDH-237 §5.3). ③ 차단 목록은 cowatch RDS(ARCH-FDH-243 LD-1). 도배는 ARCH-FDH-238, 클린챗은 ARCH-FDH-240, 신고는 ARCH-FDH-239.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── 8 ─── -->
+<section id="fixtures">
+  <div class="sec-head"><span class="num">8</span><h2>예시 데이터</h2></div>
+  <div class="card" id="s8-1">
+    <div class="ch"><span class="k">8-1</span><h3>대체 구현의 고정 데이터</h3><span class="tag a">A</span></div>
+    <div class="cb">
+      <div class="tbl"><table>
+        <thead><tr><th>이름</th><th>값</th><th>덮는 사례</th></tr></thead>
+        <tbody>
+          <tr><td>U1 / U2 / U3 / U4</td><td>UUID 4개. 민우#001233 · 영표#000412 · 의현#007781 · 방문자#009000(화면 표시형 — <code>nicknameCode</code> 값은 <code>#</code> 없는 숫자 6자리 <code>001233</code>)</td><td>방장 / 일반 / 두 기기 / 비참여자</td></tr>
+          <tr><td>A1</td><td>cowatchTitleId 17 「진격의 거인」(en 「Attack on Titan」, 목록용·배너용 포스터 키 있음, 이은 우리 작품 animeId 9), TMDB 시즌 2, 회차 1~12(cowatchEpisodeId 4127~4138, 우리 회차 episodeId 5127~5138에 전부 이음), URL 전부 OK, 러닝타임 전부 1,560초</td><td>우리 작품에 이은 작품</td></tr>
+          <tr><td>A2</td><td>cowatchTitleId 23 「예시 작품」(en null, 목록용·배너용 포스터 키 null, 우리 작품 없음 animeId null), TMDB 시즌 1, 회차 1~3(cowatchEpisodeId 2301~2303, 우리 회차 없음 episodeId null), 회차 2 URL MISSING, 회차 3 러닝타임 null</td><td>잇지 않은 작품 · URL 없는 회차 · 러닝타임 없는 회차 · 한 언어만 있는 작품명 · 포스터 없음</td></tr>
+          <tr><td>R1</td><td>PUBLIC · LIVE · A1 TMDB 시즌 2의 1~12 · 방장 U1 · 참여 U1·U2·U3 · U3 연결 2개 · sync 5화 일시정지</td><td>기본 흐름 · 다중 기기</td></tr>
+          <tr><td>R2</td><td>PRIVATE · LIVE · 입장 코드 <code>482913</code>(방장 지정) · A2 · 방장 U2 · 참여 U2 · sync null</td><td>비번방 입장 · 미초기화</td></tr>
+          <tr><td>R3</td><td>PUBLIC · ENDED · EMPTY_TIMEOUT · 1시간 전 종료</td><td>종료 방 접근(24시간 안)</td></tr>
+          <tr><td>강퇴 기록</td><td>R1에서 U4</td><td>재입장 거절</td></tr>
+        </tbody>
+      </table></div>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>노션 P-00의 예시 목록을 빠짐없이 덮는 최소 집합이다. B·C 테스트가 같은 ID를 쓰면 통합 검증 때 케이스를 다시 맞출 필요가 없다.</p></div></details>
+    </div>
+  </div>
+</section>
+
+<!-- ─── 9 ─── -->
+<section id="stubs">
+  <div class="sec-head"><span class="num">9</span><h2>대체 구현</h2></div>
+  <div class="card" id="s9-1">
+    <div class="ch"><span class="k">9-1</span><h3>프로파일 <code>stub</code></h3><span class="tag a">A</span></div>
+    <div class="cb">
+      <div class="tbl"><table>
+        <thead><tr><th>계약</th><th>실제</th><th>대체</th></tr></thead>
+        <tbody>
+          <tr><td>사용자 식별</td><td>시크릿 검증 · 핸드셰이크 속성</td><td>같은 코드 + 테스트 시크릿. <code>POST /stub/tokens {user:"U1"}</code> → <code>{accessToken, expiresAt}</code>. Origin·CORS 전부 허용</td></tr>
+          <tr><td><code>DisplayNameResolver</code></td><td>core 배치 + Redis</td><td><code>FixedDisplayNameResolver</code></td></tr>
+          <tr><td><code>RoomAccess</code> · 수명 이벤트</td><td>Redis · ApplicationEvent</td><td>Redis 구현 그대로. 조작 API <code>POST /stub/rooms/{id}/host {userId}</code>·<code>/end {reason}</code>은 실제 방장 교체·종료를 부른 뒤 같은 이벤트를 발행하고(<code>/host</code>의 방장 교체 사유는 운영과 같은 <code>GRACE_EXPIRED</code>), <code>/kick {userId}</code>는 현재 방장을 실행자로 강퇴하며, <code>POST /stub/reset</code>은 열린 방마다 종료(대체 전용 사유 <code>RESET</code>)</td></tr>
+          <tr><td><code>RoomEventBus</code></td><td>RabbitMQ 브리지</td><td><code>LocalRoomEventBus</code>: 같은 프로세스 내장 브로커로. 되받기 포함. <code>chat</code>은 <code>ChatDelivery</code>로 넘긴다(5-2와 같은 경로)</td></tr>
+          <tr><td>A 내부 제어 발행(<code>ControlPublisher</code>, <a href="#s5-1">5-1</a>) — A 내부라 B·C는 몰라도 된다</td><td><code>RabbitControlPublisher</code></td><td><code>LocalControlPublisher</code>: 강퇴 회수·방 종료 제어를 브로커 없이 로컬 표에만 집행</td></tr>
+          <tr><td><code>ChatDelivery</code></td><td>C 구현(방별 100ms 묶음)</td><td>기본 빈 <code>PassThroughChatDelivery</code>(A가 인터페이스와 함께 둔다): 받는 즉시 원소 1개짜리 배열로 <code>/topic/rooms/{id}/chat</code>에 보낸다. C PR이 자기 구현으로 교체</td></tr>
+          <tr><td><code>CatalogClient</code></td><td>B 구현(<code>stub</code> 밖 프로파일)</td><td><code>FixedCatalogClient</code> (A1·A2) — <code>stub</code> 프로파일 전용. 방·로비 통합 테스트는 <code>stub</code>을 켜지 않고 <code>testFixtures</code>의 가짜 설정(<code>FixedCatalogTestConfiguration</code>)으로 같은 빈을 받는다</td></tr>
+          <tr><td><code>SyncStateProvider</code></td><td>B 구현</td><td><code>FixedSyncStateProvider</code> (R1 5화 일시정지, R2 empty)</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><code>spring.profiles.active=stub</code>. stub 조작 API는 이 프로파일에서만 등록.</li>
+        <li>stub이 대체 구현으로 바꾸는 것은 위 표에서 실제와 대체가 다른 여섯이다(B·C가 쓰는 것은 A 내부 제어 발행을 뺀 다섯). 사용자 식별과 <code>RoomAccess</code>는 실제 코드를 그대로 쓰고 시험용 입구(토큰 발급·조작 API)만 더한다. C의 카운터·DynamoDB, B의 상태 저장은 각자 로컬(임베디드 Redis·DynamoDB Local).</li>
+        <li>실제·대체 구현은 같은 계약 테스트를 통과한다. "타 세션 개인 큐 구독 거부", "브로커 재연결 후 수신 재개"(실제는 재연결 뒤 감사 한 번과 수신 재개, 대체는 브로커가 없어 무동작 통과) 포함.</li>
+        <li>접속 상태는 대체가 없다 — <code>PresenceQuery</code>·시청자 수·참여자 목록·방장 유예·빈 방 타이머는 <code>stub</code>에서도 실제 Redis 구현이 돌고, 구독만 하면 <code>room.viewer-count</code>가 나간다.</li>
+        <li>고정 방 R1, R2도 빈 방 60초 규칙을 따른다 — 끝나면 <code>POST /stub/reset</code>이 처음 상태로 다시 넣는다.</li>
+        <li>대체로만 검증한 티켓은 "단독 검증 완료", 실제로 검증해야 "완료".</li>
+      </ul>
+      <details class="why"><summary>왜 이렇게 했나</summary><div class="in"><p>노션 P-00 완료 기준 "상대방 코드를 수정하지 않고 자신의 기능을 개발할 수 있다"의 최소 형태다. 조작 API는 방장 변경·강퇴·종료가 일어나야 B-03·B-05·C-01의 예외 시나리오를 돌릴 수 있기 때문이고, 토큰 발급 API는 확장 개발자가 core 없이 CONNECT를 할 수 있어야 하기 때문이다.</p></div></details>
+    </div>
+  </div>
+</section>
+
+<!-- ─── 10 ─── -->
+<section id="change">
+  <div class="sec-head"><span class="num">10</span><h2>변경 절차</h2></div>
+  <div class="prose">
+    <ul>
+      <li>필드 추가는 자유. 소비자는 모르는 필드를 무시한다.</li>
+      <li>필드 삭제·의미 변경·슬러그 변경은 제공자가 소비자에게 먼저 알리고 반영 순서를 합의한다. 대체 구현과 예시 데이터를 같이 고친다.</li>
+      <li>문서와 코드가 어긋나면 코드(인터페이스·DTO·계약 테스트)가 정본.</li>
+      <li>소유: 공통 규약·계약 ①②③·브리지는 A, §6은 B, C 슬러그·채팅 페이로드·§7은 C.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ─── 11 ─── -->
+<section id="asks">
+  <div class="sec-head"><span class="num">11</span><h2>확인 요청 모음</h2></div>
+  <div class="card">
+    <div class="cb">
+      <ol class="asks">
+        <li><strong>[민우·영표]</strong> 자동 종료 조건 — 해소: 설정한 종료 회차 완료 시 종료(PRD-FDH-253 SD-5). <a href="#s6-3">6-3</a></li>
+        <li><strong>[영표·B-06]</strong> 인계 확정안의 확장 쪽 — ping 응답·기다림 없이 탭과 패널 열기·대기 상한. <a href="#s4-3">4-3</a></li>
+        <li><strong>[영표·B-03]</strong> 도메인 이름 <code>sync</code>. <code>hostVersion</code> 선택 검사가 <code>syncVersion</code>과 충돌하지 않는지 — 해소: <code>sync</code> 확정, 방장 확인은 B의 재생 조작 Lua가 A 방 상태 hash를 직접 읽음(FDH-233 장부 SD-12·SD-20). <a href="#s6-2">6-2</a> · <a href="#s3-1">3-1</a></li>
+        <li><strong>[영표·B-04]</strong> 확장 ID 2개 전달. <a href="#s1-5">1-5</a></li>
+        <li><strong>[의현]</strong> 6-1의 가이드 여부 삭제를 7-1 클린챗 줄에 반영. <a href="#s6-1">6-1</a> · <a href="#s7-1">7-1</a></li>
+      </ol>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+<div id="lightbox" class="lightbox" hidden aria-modal="true" role="dialog" aria-label="그림 크게 보기">
+  <div class="lb-inner">
+    <button type="button" class="lb-close" id="lb-close">닫기 (Esc)</button>
+    <div class="lb-body" id="lb-body"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var lb=document.getElementById('lightbox'), body=document.getElementById('lb-body'), closeBtn=document.getElementById('lb-close');
+  var lastFocus=null;
+  function open(fig){
+    body.innerHTML='';
+    var svg=fig.querySelector('svg');
+    if(svg){
+      var c=svg.cloneNode(true);
+      c.removeAttribute('width'); c.removeAttribute('height');
+      c.style.maxWidth='none'; c.style.width='100%'; c.style.height='auto';
+      body.appendChild(c);
+    } else {
+      var pre=fig.querySelector('pre'); if(pre) body.appendChild(pre.cloneNode(true));
+    }
+    var cap=fig.querySelector('figcaption span');
+    if(cap){ var pcap=document.createElement('p'); pcap.className='lb-cap'; pcap.textContent=cap.textContent; body.appendChild(pcap); }
+    lastFocus=document.activeElement;
+    lb.hidden=false; document.body.style.overflow='hidden'; closeBtn.focus();
+  }
+  function close(){ lb.hidden=true; document.body.style.overflow=''; body.innerHTML=''; if(lastFocus&&lastFocus.focus) lastFocus.focus(); }
+  Array.prototype.forEach.call(document.querySelectorAll('.flows figure'), function(f){
+    f.setAttribute('role','button'); f.tabIndex=0; f.setAttribute('aria-label','클릭하면 그림을 크게 봅니다');
+    f.addEventListener('click', function(){ open(f); });
+    f.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(f); } });
+  });
+  lb.addEventListener('click', function(e){ if(e.target===lb) close(); });
+  closeBtn.addEventListener('click', close);
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && !lb.hidden) close(); });
+})();
+</script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+const dark = matchMedia("(prefers-color-scheme: dark)").matches && document.documentElement.dataset.theme !== "light" || document.documentElement.dataset.theme === "dark";
+mermaid.initialize({ startOnLoad: true, securityLevel: "loose", theme: dark ? "dark" : "default" });
+</script>

@@ -1,0 +1,39 @@
+# English modifier pool — 가입 시 발급하는 표시 이름의 앞자리(영어).
+#
+# 형식·기동 실패 조건은 ko-modifiers.txt 머리말과 같다.
+#
+# 선별 기준
+#   ① 항목은 첫 글자만 대문자로 적는다 — 명사와 붙여 쓴 결과(QuietCat)가 낱말 경계를 스스로 드러내게.
+#   ② 긍정·중립 형용사만. 외모·성별·나이·출신을 가리키는 낱말은 넣지 않는다.
+#   ③ 한국어 풀과 같은 규모로 맞춘다 — 한쪽만 좁으면 그 언어에서 이름이 눈에 띄게 반복된다.
+
+Quiet
+Brave
+Cheery
+Clever
+Cosy
+Dandy
+Eager
+Gentle
+Happy
+Jolly
+Kindly
+Lively
+Merry
+Nimble
+Plucky
+Quirky
+Rapid
+Sunny
+Tidy
+Upbeat
+Vivid
+Witty
+Zesty
+Bright
+Calm
+Dreamy
+Frisky
+Glad
+Humble
+Keen

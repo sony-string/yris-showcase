@@ -1,0 +1,276 @@
+---
+title: yris_core ERD
+config:
+  layout: elk
+---
+erDiagram
+  %% 색 = 테이블 목적 — 파랑 계정 · 보라 정책·동의 · 초록 읽음 이력 · 주황 작품 축 · 노랑 편성 · 분홍 고객센터 · 회색 공용
+  %% 설명 칸은 제약·핵심 규칙만 적는다. 컬럼 의미의 정본은 context/data-model.md §2.2
+
+  users {
+    bigint id PK "내부 전용"
+    uuid uid UK "UUID v7 · 대외 식별자"
+    varchar name ""
+    varchar profile_image_url "NULL"
+    timestamptz deleted_at "NULL = 활성 · 30일 파기 기준"
+    timestamptz created_at ""
+    timestamptz updated_at ""
+  }
+  user_profiles {
+    bigint id PK ""
+    bigint user_id FK "UNIQUE · 1:1"
+    date birth_date "필수"
+    varchar country_code "NULL"
+    varchar gender "NULL"
+    varchar language "NULL"
+    varchar nickname "NULL"
+    varchar nickname_code "UNIQUE nickname·code"
+    varchar profile_image_url "NULL"
+    timestamptz created_at ""
+    timestamptz updated_at ""
+  }
+  credential {
+    bigint id PK ""
+    bigint user_id FK ""
+    varchar provider "GOOGLE · KAKAO · NAVER"
+    varchar provider_user_id "유니크 없음 · 앱 검사"
+  }
+  user_email {
+    bigint id PK ""
+    bigint user_id FK ""
+    bigint credential_id FK "현재 행 UNIQUE"
+    varchar email "평문"
+    boolean verified ""
+    timestamptz verified_at "verified면 NOT NULL"
+    timestamptz replaced_at "NULL = 현재 주소"
+    timestamptz created_at ""
+    timestamptz updated_at ""
+  }
+  user_sanction {
+    bigint id PK "미생성 · 2차"
+    bigint user_id FK ""
+    text detail "컬럼 미정"
+  }
+
+  policy {
+    bigint id PK ""
+    varchar slug UK "privacy-policy · terms"
+    timestamptz created_at ""
+  }
+  policy_version {
+    bigint id PK ""
+    bigint policy_id FK "UNIQUE policy·version"
+    int version ""
+    timestamptz published_at ""
+  }
+  policy_document {
+    bigint id PK ""
+    bigint policy_version_id FK "UNIQUE version·lang"
+    varchar lang "ko · en"
+    text value ""
+    timestamptz updated_at ""
+  }
+  user_policy_consent {
+    bigint id PK "append-only"
+    bigint user_id FK ""
+    bigint policy_version_id FK ""
+    timestamptz agreed_at ""
+  }
+
+  guide_progress {
+    bigint id PK "누적 이벤트"
+    bigint user_id FK ""
+    bigint episode_id FK ""
+    timestamptz created_at "UNIQUE user·episode·시각"
+  }
+  guide_recent_view {
+    bigint id PK "누적 이벤트"
+    bigint user_id FK ""
+    bigint episode_id FK ""
+    timestamptz created_at "UNIQUE user·episode·시각"
+  }
+
+  anime {
+    bigint id PK "어드민 채번"
+    bigint title_translation_id FK "UNIQUE"
+    text genre_code "NULL"
+    int total_episodes "NULL"
+    text cover_asset_key "NULL · S3 키"
+    text publish_status "opened · closed"
+    timestamptz meta_published_at "NULL = 메타 미게시"
+    text list_badge "NULL · new · update"
+  }
+  season {
+    bigint id PK ""
+    bigint anime_id FK ""
+    int season_number "UNIQUE anime·number"
+  }
+  episode {
+    bigint id PK ""
+    bigint anime_id FK ""
+    bigint season_id FK ""
+    int episode_number "UNIQUE season·number"
+    int absolute_number "통산 N · UNIQUE DEFERRABLE"
+    bigint title_translation_id FK "NULL · UNIQUE"
+    varchar publish_status "opened · closed"
+  }
+  anime_alias {
+    bigint id PK "검색 전용"
+    bigint anime_id FK "RESTRICT"
+    varchar alias ""
+    varchar alias_kind ""
+    varchar lang_code "NULL"
+    varchar source_kind ""
+    timestamptz created_at ""
+  }
+
+  curation_section {
+    bigint id PK ""
+    text slug UK ""
+    bigint title_translation_id FK "UNIQUE"
+    bigint section_subtitle_translation_id FK "NULL · UNIQUE"
+    timestamptz created_at ""
+    timestamptz updated_at ""
+  }
+  curation_published {
+    bigint section_id PK "FK · 행 = 게시"
+    int display_order "UNIQUE DEFERRABLE"
+    timestamptz created_at ""
+    timestamptz updated_at ""
+  }
+  curation_item {
+    bigint id PK ""
+    bigint section_id FK "RESTRICT"
+    bigint anime_id FK "RESTRICT"
+    int display_order "UNIQUE section·order"
+    bigint recommendation_reason_translation_id FK "NULL · UNIQUE"
+  }
+  curation_release_event {
+    bigint id PK "append-only"
+    timestamptz applied_at ""
+    text actor_name ""
+    jsonb composition "구성 스냅샷"
+  }
+  anime_block_layout {
+    bigint id PK "작품 층"
+    bigint anime_id FK "UNIQUE · CASCADE"
+    timestamptz updated_at ""
+  }
+  anime_block_layout_item {
+    bigint id PK ""
+    bigint layout_id FK "CASCADE"
+    varchar block_type "UNIQUE layout·type"
+    int display_order "UNIQUE DEFERRABLE"
+  }
+  episode_block_override {
+    bigint id PK "회차 층 · 작품 층 대체"
+    bigint episode_id FK "UNIQUE · CASCADE"
+    timestamptz updated_at ""
+  }
+  episode_block_override_item {
+    bigint id PK ""
+    bigint override_id FK "CASCADE"
+    varchar block_type "UNIQUE override·type"
+    int display_order "UNIQUE DEFERRABLE"
+  }
+
+  inquiry_category {
+    bigint id PK ""
+    varchar slug UK ""
+    varchar form_type ""
+    bigint label_translation_id FK "UNIQUE"
+    bigint description_translation_id FK "NULL · UNIQUE"
+    boolean visitor_email_required "NULL·false·true — NULL 은 회원 전용"
+    boolean hidden ""
+    int display_order ""
+    timestamptz created_at ""
+    timestamptz updated_at ""
+  }
+  inquiry {
+    bigint id PK ""
+    bigint category_id FK "RESTRICT"
+    varchar submitter_type "member · visitor"
+    bigint user_email_id FK "NULL · SET NULL"
+    varchar status "4상태"
+    varchar title "NULL"
+    varchar content "NULL"
+    varchar requested_anime_title "NULL"
+    bigint episode_id FK "NULL · 신고 회차"
+    varchar block_type "NULL"
+    varchar report_type "NULL"
+    varchar report_lang "NULL"
+    varchar assignee_admin_id "yris_admin 논리 참조"
+    timestamptz in_progress_at "NULL"
+    timestamptz closed_at "NULL"
+    varchar closing_note "NULL"
+    timestamptz created_at ""
+    timestamptz updated_at ""
+  }
+  visitor_email {
+    bigint id PK ""
+    bigint inquiry_id FK "UNIQUE · CASCADE"
+    varchar email "평문"
+    timestamptz created_at "3년 뒤 파기"
+  }
+
+  translation {
+    bigint id PK "번역 그룹"
+    text ko_text "NULL"
+    text en_text "NULL"
+    text jp_text "NULL · 서빙 안 함"
+  }
+  notify_subscription {
+    bigint id PK ""
+    text purpose "cowatch"
+    text email "UNIQUE purpose·email"
+    timestamptz created_at ""
+  }
+
+  users ||--|| user_profiles : "1:1"
+  users ||--o{ credential : ""
+  users ||--o{ user_email : ""
+  credential ||--o{ user_email : ""
+  users ||--o{ user_sanction : ""
+  users ||--o{ user_policy_consent : ""
+  policy ||--o{ policy_version : ""
+  policy_version ||--o{ user_policy_consent : ""
+  policy_version ||--o{ policy_document : ""
+  users ||--o{ guide_progress : ""
+  users ||--o{ guide_recent_view : ""
+  episode ||--o{ guide_progress : ""
+  episode ||--o{ guide_recent_view : ""
+  anime ||--o{ season : ""
+  season ||--o{ episode : ""
+  anime ||--o{ episode : ""
+  anime ||--o{ anime_alias : ""
+  curation_section ||--o| curation_published : "게시"
+  curation_section ||--o{ curation_item : ""
+  anime ||--o{ curation_item : ""
+  anime ||--o| anime_block_layout : ""
+  anime_block_layout ||--o{ anime_block_layout_item : ""
+  episode ||--o| episode_block_override : ""
+  episode_block_override ||--o{ episode_block_override_item : ""
+  inquiry_category ||--o{ inquiry : ""
+  user_email ||--o{ inquiry : "회원 문의"
+  episode ||--o{ inquiry : "신고 회차"
+  inquiry ||--o| visitor_email : ""
+  anime ||--o| translation : "title"
+  episode ||--o| translation : "title"
+  curation_section ||--o| translation : "title · subtitle"
+  curation_item ||--o| translation : "reason"
+  inquiry_category ||--o| translation : "label · description"
+
+  classDef account fill:#DCE8FB,stroke:#2F63C8,color:#0E1116
+  classDef policy fill:#EADFF8,stroke:#7A45C2,color:#0E1116
+  classDef history fill:#DDF3E4,stroke:#2E8B57,color:#0E1116
+  classDef catalog fill:#FCE7D2,stroke:#C66A1A,color:#0E1116
+  classDef programming fill:#FBF3C8,stroke:#A88A12,color:#0E1116
+  classDef support fill:#FBDDE6,stroke:#C23A6A,color:#0E1116
+  classDef shared fill:#ECECEC,stroke:#6B6B6B,color:#0E1116
+  class users,user_profiles,credential,user_email,user_sanction account
+  class policy,policy_version,policy_document,user_policy_consent policy
+  class guide_progress,guide_recent_view history
+  class anime,season,episode,anime_alias catalog
+  class curation_section,curation_published,curation_item,curation_release_event,anime_block_layout,anime_block_layout_item,episode_block_override,episode_block_override_item programming
+  class inquiry_category,inquiry,visitor_email support
+  class translation,notify_subscription shared

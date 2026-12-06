@@ -1,0 +1,208 @@
+plugins {
+	id 'java'
+	id 'java-test-fixtures'
+	id 'jvm-test-suite'
+	id 'org.springframework.boot' version '4.1.2'
+	id 'io.spring.dependency-management' version '1.1.7'
+	id 'com.diffplug.spotless' version '8.11.0'
+	id 'checkstyle'
+}
+
+group = 'com.yris'          // 베이스 패키지: com.yris.core (group + artifact 'core')
+version = '0.0.1-SNAPSHOT'
+
+ext {
+	archunitVersion = '1.5.1'
+}
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+// 임베디드 DB 재유입 차단(SD-5 · 실측 근거).
+// H2가 클래스패스에 오르면, 컨테이너를 못 받은 테스트가 부팅 실패 대신
+// 조용히 인메모리 H2 위에서 초록으로 통과한다 — 결정이 코드에서 무효화되는 유일한 경로다.
+// 직접 선언뿐 아니라 전이 의존으로 딸려오는 것도 여기서 막는다.
+configurations.configureEach {
+	exclude group: 'com.h2database'
+	exclude group: 'org.hsqldb'
+	exclude group: 'org.apache.derby'
+	exclude group: 'org.springframework.boot', module: 'spring-boot-h2console'
+}
+
+// 포맷: Spotless(google-java-format)가 전담한다. `./gradlew spotlessApply`로 정리.
+// 참고: palantir-java-format은 JDK 25 런타임에서 실행되지 않아(javac 내부 API 변경) google-java-format을 사용한다.
+spotless {
+	java {
+		target 'src/**/*.java'
+		googleJavaFormat('1.36.1')
+		removeUnusedImports()
+		trimTrailingWhitespace()
+		endWithNewline()
+	}
+}
+
+// 컨벤션: Checkstyle(Google Java Style 기반)이 네이밍·import·구조만 검사한다.
+// 들여쓰기 등 포맷은 Spotless가 소유하므로 포맷 전용 모듈은 제외했다.
+checkstyle {
+	toolVersion = '10.26.1'
+	configFile = file("${rootDir}/config/checkstyle/checkstyle.xml")
+	maxWarnings = 0      // 경고도 빌드 실패로 취급
+	ignoreFailures = false
+}
+
+// 소스셋 목록의 소유자는 Gradle이다. CI가 checkstyle 태스크를 손으로 나열하면
+// 새 소스셋이 생겼을 때 그 소스셋만 무검사로 샌다 — SPEC §8이 이 슬라이스의 대표적 함정으로 지목한 것.
+tasks.register('checkstyleAll') {
+	group = 'verification'
+	description = '전 소스셋 Checkstyle'
+	dependsOn tasks.withType(Checkstyle)
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	// 앱 이상 신호 카운터와 커넥션 풀 지표를 같은 태스크의 Datadog Agent 사이드카로 내보낸다. 내보내기는 qa·prod에서만 켜고,
+	// 필터가 yris.* 앱 지표와 풀 지표만 통과시킨다(MetricsExportConfig).
+	implementation 'io.micrometer:micrometer-registry-statsd'
+	// 이상 신호가 난 요청의 Datadog 요청 기록에 표시를 단다(RequestSignal). 트레이서 자체는 이미지의 dd-java-agent가 넣고 여기서는
+	// OpenTelemetry API만 받는다 — 에이전트가 DD_TRACE_OTEL_ENABLED(Dockerfile)로 이 API를 자기 기록에 잇는다. 에이전트가 없는
+	// 로컬·시험에선 빈 구현이라 아무 일도 하지 않는다. 버전은 Boot BOM이 관리한다.
+	implementation 'io.opentelemetry:opentelemetry-api'
+	// 정책 본문 서빙의 메모리 캐시(TTL 5분 — ARCH-FDH-28 §6 D-3). 버전 판정은 캐시를 타지 않는다.
+	implementation 'org.springframework.boot:spring-boot-starter-cache'
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	// RT 블랙리스트 전용 — 재발급 경로에서만 조회한다(auth.md). 장애 시 fail-open이다.
+	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+	implementation 'org.springframework.boot:spring-boot-starter-flyway'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	// webflux는 WebClient 용도로 존치한다(backend-module.md §3 — 외부 연동은 service가 직접 사용).
+	implementation 'org.springframework.boot:spring-boot-starter-webflux'
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	implementation 'com.github.ben-manes.caffeine:caffeine'
+	// JWS(HS256 — AT·RT)와 JWE(dir·A256GCM — 티켓)를 한 라이브러리로 처리한다(SPEC-FDH-28-auth-be §3).
+	// Boot 4.1 BOM은 이 좌표를 관리하지 않는다(관리 주체이던 spring-security-oauth2-jose를 쓰지 않으므로) — 버전을 직접 고정한다.
+	implementation 'com.nimbusds:nimbus-jose-jwt:10.10'
+	// 가이드 페이지 첫 HTML — 웹 index.html 틀을 읽어 머리 정보를 바꾸고 본문을 넣는다. 본문·속성 값을 문서 모델로 넣어
+	// 이스케이프를 라이브러리에 맡긴다. Boot BOM이 관리하지 않는 좌표라 버전을 직접 고정한다.
+	implementation 'org.jsoup:jsoup:1.24.1'
+	implementation 'org.flywaydb:flyway-database-postgresql'
+	// DynamoDB 게시본 읽기(FDH-116 · D-19). Boot BOM이 AWS 좌표를 관리하지 않아 SDK BOM을 직접 얹는다.
+	// 저수준 async 클라이언트(payload 무변환 통과 — Enhanced Client의 빈 매핑이 살 게 없다, SPEC §6).
+	// dynamodb-enhanced는 EnhancedDocument(AttributeValue ↔ JSON 문자열 변환) 하나 때문이다.
+	implementation platform('software.amazon.awssdk:bom:2.59.3')
+	implementation 'software.amazon.awssdk:dynamodb'
+	implementation 'software.amazon.awssdk:dynamodb-enhanced'
+	// async 클라이언트의 기본 HTTP 클라이언트(dynamodb가 이미 끌어온다)를 코드에서 설정하려고 직접 선언한다 — 연결 유휴 상한.
+	implementation 'software.amazon.awssdk:netty-nio-client'
+	compileOnly 'org.projectlombok:lombok'
+	developmentOnly 'org.springframework.boot:spring-boot-devtools'
+	runtimeOnly 'org.postgresql:postgresql'
+	annotationProcessor 'org.projectlombok:lombok'
+
+	// testFixtures — 두 테스트 소스셋이 공유하는 Testcontainers 설정·정리 헬퍼가 산다.
+	// dependency-management 플러그인이 testFixtures 구성에는 BOM을 얹지 않아 직접 붙인다.
+	testFixturesImplementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+	testFixturesImplementation 'org.springframework.boot:spring-boot-test'
+	// 메타 애노테이션(@PostgresDataJpaTest 등)이 @DataJpaTest·@SpringBootTest를 합성한다.
+	testFixturesImplementation 'org.springframework.boot:spring-boot-data-jpa-test'
+	testFixturesImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testFixturesImplementation 'org.testcontainers:testcontainers-postgresql'
+	testFixturesImplementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+
+	testImplementation testFixtures(project())
+	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webflux-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+	testImplementation 'org.testcontainers:testcontainers-postgresql'
+	testImplementation "com.tngtech.archunit:archunit-junit5:${archunitVersion}"
+	testCompileOnly 'org.projectlombok:lombok'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testAnnotationProcessor 'org.projectlombok:lombok'
+}
+
+// 테스트 티어 분리(SPEC-FDH-26-be-setup §3.4 · 요구사항 D).
+// 통합 테스트(@SpringBootTest)는 src/integrationTest 소스셋에 물리적으로 격리한다 —
+// 태그 누락에 의한 오분류가 원리적으로 불가하다.
+testing {
+	suites {
+		test {
+			useJUnitJupiter()
+
+			targets {
+				all {
+					testTask.configure {
+						// TestcontainersEnforcementTest가 integrationTest 소스셋까지 검사한다 —
+						// 산출 디렉터리가 있어야 읽을 수 있다.
+						dependsOn tasks.named('compileIntegrationTestJava')
+						// 기본 512MB로는 모자란다 — 슬라이스 테스트 문맥이 캐시에 쌓인 뒤 ArchUnit이 클래스를 읽어 들이는
+						// 시점에 힙이 바닥난다(GC 뒤에도 약 500MB가 남는다).
+						maxHeapSize = '1g'
+					}
+				}
+			}
+		}
+
+		integrationTest(JvmTestSuite) {
+			useJUnitJupiter()
+
+			dependencies {
+				implementation project()
+				implementation testFixtures(project())
+				// main의 implementation 의존은 전이되지 않는다 — MeterRegistry(케이스 19)를 위해 직접 받는다.
+				implementation 'org.springframework.boot:spring-boot-starter-actuator'
+				implementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+				implementation 'org.springframework.boot:spring-boot-starter-flyway-test'
+				implementation 'org.springframework.boot:spring-boot-starter-webflux-test'
+				implementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+				implementation 'org.springframework.boot:spring-boot-testcontainers'
+				implementation 'org.testcontainers:testcontainers-junit-jupiter'
+				implementation 'org.testcontainers:testcontainers-postgresql'
+				// 인증 통합 테스트가 RT 블랙리스트(Redis)와 토큰 형식을 직접 검증한다.
+				implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+				implementation 'com.nimbusds:nimbus-jose-jwt:10.10'
+				// 가이드 페이지 첫 HTML을 문서로 되읽어 단언한다.
+				implementation 'org.jsoup:jsoup:1.24.1'
+				// 가이드 게시본 시딩(FDH-116) — dynamodb-local 컨테이너에 직접 아이템을 심는다.
+				implementation platform('software.amazon.awssdk:bom:2.59.3')
+				implementation 'software.amazon.awssdk:dynamodb'
+				implementation 'software.amazon.awssdk:dynamodb-enhanced'
+				compileOnly 'org.projectlombok:lombok'
+				annotationProcessor 'org.projectlombok:lombok'
+			}
+
+			targets {
+				all {
+					testTask.configure {
+						shouldRunAfter(tasks.named('test'))
+					}
+				}
+			}
+		}
+	}
+}
+
+// jvm-test-suite 는 test 스위트만 check 에 자동 연결한다. 배선하지 않으면
+// ./gradlew build 가 통합 테스트를 한 번도 돌리지 않고 초록이 된다 — 로컬 게이트에 구멍이 남는다.
+// Docker 요구가 늘지는 않는다: src/test 의 슬라이스 테스트가 이미 컨테이너를 쓴다.
+// CI 는 test·integrationTest 를 직접 호출하므로 ci.md 의 2스텝 분리는 그대로다.
+tasks.named('check') {
+	dependsOn(testing.suites.integrationTest)
+}
+
+// 배포 아티팩트는 이름 고정 — Dockerfile이 글롭 없이 build/libs/application.jar 를 집는다.
+// admin의 "plain jar 비활성 + *.jar 글롭" 방식은 이 레포에선 안 된다:
+// ① testFixtures jar 가 build/libs 에 함께 떨어져 글롭이 두 파일을 잡고,
+// ② jar 비활성은 integrationTest 의 project() 런타임 의존을 깨 앱 클래스가
+//    NoClassDefFoundError 로 전멸한다(실측).
+tasks.named('bootJar') {
+	archiveFileName = 'application.jar'
+}

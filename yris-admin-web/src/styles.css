@@ -1,0 +1,169 @@
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import '@astryxdesign/core/reset.css' layer(reset);
+@import '@astryxdesign/core/astryx.css' layer(astryx-base);
+@import '@astryxdesign/core/tailwind-theme.css';
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* Yris 브랜드 색 — Astryx 시맨틱 밖의 시안 고유 색은 --color-brand-*로 얹는다(값 정본 = Figma).
+ *
+ * 여기 선언한 이름만 Tailwind가 유틸리티(bg-·text-·border-)로 산출한다. 아래 astryx-theme
+ * 레이어의 :root에도 같은 이름이 있지만 그쪽은 값만 덮을 뿐 유틸리티를 만들지 않는다 —
+ * 화면에서 쓰는 색은 반드시 이 블록에 이름이 있어야 한다. */
+@theme {
+  --color-brand-coral: #aa2d00;
+  /* 코랄 연한 톤 — 선택된 행·구획 꼬리표와 보류 변경이 걸린 바·행·타일의 바탕. 값은 아래 팔레트 블록이 덮는다. */
+  --color-brand-coral-soft: #fbe4d8;
+  /* 코랄 한 단계 더 옅은 톤(시안 peach/100) — 잔량 바와 영역 머리 꼬리표의 **바탕**이다.
+   * soft(peach/200)는 그 위에 얹히는 테두리라, 둘을 한 값으로 합치면 경계가 사라진다
+   * (Figma `04.1A` 실측 · 다크 값 시안 부재로 단일값 잠정 — 어드민은 라이트 고정이다). */
+  --color-brand-coral-tint: #fce8de;
+
+  /* 검수 화면 틴트 — 값 정본은 어드민 목업(.verdict-item · .risk-confirm · .mask-token).
+   * flag = 검수 판단에 걸린 항목, check = 확인 체크 줄, mask = 이름 가림 자리 하이라이트. */
+  --color-flag-surface: #fff7ed;
+  --color-flag-text: #8e2600;
+  --color-check-surface: #fefce8;
+  --color-mask-surface: #ffe9c9;
+  --color-mask-text: #7a3d00;
+
+  /* 끝난 전투의 「종료」 알약 — 값 정본은 사용자 화면의 전투 기록 카드 상태 배지다.
+   * 진행 중 알약은 코랄(--color-brand-coral) 바탕에 흰 글씨라 새 이름이 필요 없다. */
+  --color-state-done-surface: #9fe59b;
+  --color-state-done-text: #007004;
+
+  /* 설문 공지 스낵바 미리보기(#237) — 값 정본은 사용자 웹(yris-core-web `src/styles.css`)의 같은 이름 토큰이다.
+   * 옅은 Yris 보라 면·떠 있는 카드의 안쪽 1px 테두리·카드 그림자, 「참여하기」 보라 알약. 어드민은 라이트 고정이라
+   * (SD-4) 라이트 값만 보이지만, 사용자 웹과 같은 light-dark() 꼴로 옮겨 다크를 켜면 그쪽도 같이 따라간다.
+   * 값을 바꿀 때는 사용자 웹 쪽을 먼저 바꾸고 여기를 맞춘다. */
+  --color-notice-surface: light-dark(#ede8fa, #302a3e);
+  --color-notice-border: light-dark(#d8cdf4, #443960);
+  --color-brand-violet-ink: light-dark(#6b4fcf, #b080f0);
+  --shadow-notice-snackbar: 0 2px 8px 0 var(--color-shadow);
+}
+
+/* 네비 전용 토큰 — 사이드바는 모드를 따라가지 않으므로 light-dark() 없이 단일값으로 끝낸다
+ * (ARCH-FDH-131 §5 D-2). 값 정본은 Figma 시안 `Admin / Sidebar / Desktop`(node 881:2) 실측.
+ *
+ * `static`인 이유 — 기본 @theme은 **쓰이는 유틸리티만** 산출물에 내보낸다. 이 슬라이스에는
+ * 아직 사이드바 코드가 없어서 네 개가 통째로 증발했다(실측). static이면 사용처와 무관하게
+ * 항상 선언돼, 셸이 유틸리티(bg-nav-surface)로 쓰든 raw var()로 쓰든 성립한다.
+ *
+ * 활성 표시의 코랄 레일은 이름을 새로 만들지 않고 --color-brand-coral을 그대로 쓴다
+ * (SPEC-FDH-131-setup §3 ③ — 같은 색에 이름이 둘이면 나중에 한쪽만 바뀐다). */
+@theme static {
+  --color-nav-surface: #171717; /* 사이드바 배경 — neutral/900 */
+  --color-nav-text: #ffffff; /* 항목 제목 · 활성 항목의 설명 줄 — neutral/0 */
+  --color-nav-text-muted: #6b6b6b; /* 그룹 라벨 · 비활성 항목의 설명 줄 */
+  --color-nav-border: #ffffff1a; /* 메뉴 그룹 구분선 — alpha/white-10 */
+}
+
+/* 개요 탭 히어로 전용 토큰 — 어두운 그라디언트 위에 흰 글씨가 얹히는 조형이라 라이트 팔레트의
+ * 시맨틱 토큰으로는 표현되지 않는다. 값 정본은 Figma 시안 `137 · 1A 개요 기본`의 히어로 카드.
+ * `static`인 이유는 네비 토큰과 같다 — 쓰이는 유틸리티만 산출되는 기본 동작을 피한다. */
+@theme static {
+  --color-hero-from: #2c1423; /* 그라디언트 시작 — 좌측 어두운 자주 */
+  --color-hero-to: #7c2f78; /* 그라디언트 끝 — 우측 보라 */
+  --color-hero-text: #ffffff;
+  --color-hero-text-muted: #e6cfe4;
+  --color-hero-panel: #ffffff1f; /* 최근 실행 패널 — 흰색 12% */
+  --color-hero-border: #ffffff33;
+}
+
+/* 경기천년제목체 — 셀프호스팅 WOFF (공공누리 제1유형·출처표시. 고지: public/fonts/NOTICE.md).
+ * 웨이트 최소화: Light 300 · Medium 500 · Bold 700 (본문 Light 금지는 사용 규약 — design-system.md §6).
+ * 서브셋·woff2는 이연 — 폰트 수정 허용 여부 라이선스 미확정(SPEC-FDH-131-setup §8). */
+@font-face {
+  font-family: 'GyeonggiTitle';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('/fonts/GyeonggiTitle-Light.woff') format('woff');
+}
+@font-face {
+  font-family: 'GyeonggiTitle';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/GyeonggiTitle-Medium.woff') format('woff');
+}
+@font-face {
+  font-family: 'GyeonggiTitle';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/GyeonggiTitle-Bold.woff') format('woff');
+}
+
+/* Astryx --font-family-* 토큰(SSOT)을 경기천년제목체 단독으로 연결 — heading·body 모두(design-system.md §6).
+ *
+ * 폰트는 "값의 정본 = Figma" 규칙(§2)의 명문 예외다 — 시안 --font-family-title(Noto Sans KR)은
+ * 팀 합의(경기천년제목체)를 미추종한 것으로 확정됐다(2026-07-28 재확인 · 시안 쪽 정리 필요).
+ * astryx.css 기본값을 같은 astryx-theme 레이어에서 뒤 순서로 덮는다 — 레이어를 이탈하지 않아
+ * 캐스케이드·레이어 순서 게이트(scripts/assert-css-layer-order.mjs) 불변. code 토큰은 monospace 유지. */
+@layer astryx-theme {
+  :root {
+    --font-family-heading:
+      'GyeonggiTitle', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+      'Apple SD Gothic Neo', 'Malgun Gothic', Helvetica, Arial, sans-serif;
+    --font-family-body:
+      'GyeonggiTitle', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+      'Apple SD Gothic Neo', 'Malgun Gothic', Helvetica, Arial, sans-serif;
+  }
+}
+
+/* Yris 팔레트 — **값의 정본은 Figma다**(2026-07-28 역전 확정 · design-system.md §2).
+ * yris-core-web/src/styles.css 를 그대로 이식한 것이다(ARCH-FDH-131 §5 D-1).
+ *
+ * 값 출처: Figma의 변수 실측. 시안 팔레트는 theme-neutral과 대부분
+ * 일치하지만, theme-neutral/theme.css는 `@scope ([data-astryx-theme="neutral"])`로 스코프돼
+ * `<Theme>` 프로바이더 없이는 한 줄도 적용되지 않는다(이 앱은 프로바이더 없이 CSS만 쓴다).
+ * 그래서 @astryxdesign/theme-neutral은 설치하지 않고 시안이 실제로 참조하는 변수만 여기 명시한다.
+ *
+ * `color-scheme: light` 한 줄이 어드민을 라이트에 고정한다(스토리 결정 SD-4 — 어드민 웹은
+ * 다크모드 미지원). 값은 light-dark(라이트, 다크) 꼴 그대로 두므로, 다크 시안이 나오면
+ * 이 한 줄을 지우는 것으로 켜진다. */
+@layer astryx-theme {
+  :root {
+    color-scheme: light;
+
+    --color-accent: light-dark(#262626, #ebebeb);
+    --color-text-accent: light-dark(#262626, #ebebeb);
+    --color-on-accent: light-dark(#ffffff, #171717);
+    --color-background-body: light-dark(#f1f1f1, #1b1b1b);
+    --color-background-surface: light-dark(#ffffff, #262626);
+    --color-background-muted: light-dark(#f1f1f1, #1b1b1b);
+    --color-border: light-dark(#ebebeb, #ffffff1a);
+    /* 시안 email-input 테두리 = neutral/400(#a3a3a3) — 브리지 border-strong이 이 변수를 참조한다. */
+    --color-border-emphasized: light-dark(#a3a3a3, #525252);
+    --color-text-primary: light-dark(#171717, #fafafa);
+    --color-text-secondary: light-dark(#6b6b6b, #a3a3a3);
+
+    /* 오류 색 — Astryx 기본값(#E3193B)과 시안 값이 다르다. 값의 정본은 Figma다(§2).
+     * 입력 오류 테두리·안내 문구·자격 불일치 알림이 전부 이 하나를 쓴다
+     * (Figma `133.1B`·`133.1D` 실측 — 변수 `--color-error`).
+     * 다크 값 시안 부재 — brand-accent-blue와 같이 단일값 잠정. */
+    --color-error: #a50c25;
+
+    /* 시안 고유 브랜드 변수 — Astryx 시맨틱 밖이라 별도 이름을 쓴다(brand-* 접두).
+     * coral: 사이드바 활성 항목의 레일에도 이 값을 그대로 쓴다(SPEC-FDH-131-setup §3 ③ —
+     * 같은 색에 이름을 하나 더 만들면 나중에 한쪽만 바뀐다).
+     * accent-blue: 이어보기 카드 상단 스트립. 다크 값 시안 부재 — 단일값 잠정. */
+    --color-brand-coral: light-dark(#aa2d00, #ffc9a2);
+    --color-brand-coral-soft: light-dark(#fbe4d8, #ffa2583d);
+    --color-brand-accent-blue: #7fb2ff;
+    /* 모달 close-chip 배경(--color/overlay/scrim). 라이트·다크 공용 다크 스크림 —
+     * 배경이 고정 다크라 전경(on-scrim)도 모드 무관 고정 흰색이다. */
+    --color-overlay-scrim: #181d26;
+    --color-on-scrim: #ffffff;
+
+    /* radius — 시안 스케일(inner 8 · element 12 · container 16)이 Astryx 기본(4·8·12)과
+     * 전부 한 단계 어긋난다. 토큰 값의 정본은 Figma다(§2) — Astryx 컴포넌트(Dialog·Button 등)가
+     * 이 변수를 참조하므로 여기서 한 번에 정합된다. */
+    --radius-inner: 8px;
+    --radius-element: 12px;
+    --radius-container: 16px;
+  }
+}

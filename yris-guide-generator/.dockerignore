@@ -1,0 +1,19 @@
+# 빌드 컨텍스트 최소화 + 로컬 상태가 이미지에 스미는 것 방지
+.git/
+.github/
+.claude/
+.venv/
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+tests/
+
+# 로컬 전용 config — 이미지에 실리면 로컬 빌드와 CI 빌드가 달라진다.
+# 운영 프로파일은 별도 파일명으로 커밋해 YRIS_PIPELINE_CONFIG로 지정한다.
+config/pipeline.toml
+config/*.local.toml

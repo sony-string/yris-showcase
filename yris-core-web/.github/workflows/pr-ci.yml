@@ -1,0 +1,159 @@
+# 경로: .github/workflows/pr-ci.yml
+# 린트 · 포맷 · 타입 체크 · 단위 테스트 · 빌드(필수 게이트) + E2E(분리 잡) + AI 리뷰(빌드·테스트와 독립 실행).
+# 배포는 태그 기반이므로 이 워크플로 범위 밖 — 별도 워크플로로 분리한다.
+name: CI
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+    branches: [develop, main] # 보호 브랜치로 가는 PR에서만 (직접 push 금지 — PR로만 반영)
+  push:
+    branches: [develop, main] # 머지 시 npm·Playwright 캐시 시드(이후 PR이 복원해 콜드 스타트 방지)
+
+# 같은 PR에 연속 푸시하면 이전 실행 자동 취소
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # 필수 게이트: 린트 → 포맷 검사 → 타입 체크 → 단위 테스트 → 프로덕션 번들.
+  # Vitest 는 MSW 목을 쓰므로 외부 백엔드 없이 돈다.
+  build-test:
+    runs-on: ubuntu-latest
+    # 단위 테스트만 CI에서 17분 넘게 걸린다 — 20분이면 통과하던 실행도 취소된다. 배포 워크플로와 같은 30분.
+    timeout-minutes: 30
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v7
+
+      - name: Node 24 설치 (npm 캐시 포함)
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24 # README: 20.19+/22.12+, 권장 최신 LTS. CI 재현성을 위해 메이저 고정.
+          cache: npm
+
+      - name: 의존성 설치
+        run: npm ci
+
+      # 린트·포맷은 가장 싸고 가장 자주 깨지는 게이트라 fail-fast 로 앞단에 둔다.
+      # lint 경고 수 = 미상환 스텁 부채 카운터(`no-warning-comments`) — 로그로 남긴다.
+      - name: 린트 (ESLint)
+        run: npm run lint
+
+      - name: 포맷 검사 (Prettier)
+        run: npm run format:check
+
+      - name: 타입 체크
+        run: npm run typecheck
+
+      - name: 단위 테스트 (Vitest)
+        run: npm test
+
+      # `npm run build` 는 typecheck 를 다시 돌리지만(스크립트 정의), package.json 에 정의된
+      # 명령을 그대로 쓰고 실패 원인을 스텝 단위로 분리하기 위해 중복을 감수한다(수 초 수준).
+      - name: 프로덕션 빌드
+        run: npm run build
+
+  # E2E (Playwright) — 비용·속도 때문에 단위 테스트와 분리 운영.
+  # playwright.config.ts 의 webServer 가 dev 서버(MSW 목킹)를 직접 띄우므로 외부 의존 없음.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v7
+
+      - name: Node 24 설치 (npm 캐시 포함)
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: 의존성 설치
+        run: npm ci
+
+      # 브라우저 캐시 키는 @playwright/test 버전 기준 — lockfile 전체 해시를 쓰면
+      # 무관한 의존성 변경에도 ~100MB 브라우저를 다시 받게 된다.
+      - name: Playwright 버전 확인
+        id: playwright-version
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Playwright 브라우저 캐시
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
+      - name: Playwright 브라우저 설치 (캐시 미스)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Playwright 시스템 의존성 설치 (캐시 히트)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: E2E 테스트 (Playwright)
+        run: npm run test:e2e
+
+      - name: 실패 시 Playwright 리포트 업로드
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  # AI 코드 리뷰 — 필수 게이트 통과 후에만 실행한다(D-13: 테스트 통과 후 AI PR 리뷰).
+  # required status check로는 걸지 않는다(advisory).
+  # 토글: 리포지토리 Variable `ENABLE_AI_REVIEW`를 'true'로 두면 동작한다.
+  # 필요한 Secret: CLAUDE_CODE_OAUTH_TOKEN(구독 OAuth)
+  ai-review:
+    needs: [build-test, e2e]
+    # PR 열 때/다시 열 때/리뷰 준비 시에만 (매 push(synchronize) 제외 → 토큰·쿼터 절약)
+    if: >-
+      ${{ vars.ENABLE_AI_REVIEW == 'true'
+          && github.event_name == 'pull_request'
+          && contains(fromJSON('["opened","reopened","ready_for_review"]'), github.event.action) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write # 리뷰 코멘트 작성
+      issues: read
+      id-token: write # Claude OAuth
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Claude 리뷰
+        uses: anthropics/claude-code-action@v1
+        continue-on-error: true # 리뷰 실패가 CI를 깨뜨리지 않게(advisory)
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          track_progress: true # 트래킹 코멘트 생성 + PR 컨텍스트 주입
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            이 PR의 변경 diff를 리뷰해줘. 다음을 중점으로 본다.
+            - 버그 가능성, 렌더링·상태 관리 문제(불필요한 리렌더, effect 오남용)
+            - 상태 분리 위반: 서버 상태는 TanStack Query, 클라이언트/UI 상태는 Zustand — 섞으면 지적
+            - 네트워크 경계 Zod 검증 누락(fetch 응답은 schema.parse 필수), z.infer 대신 손으로
+              중복 정의한 interface
+            - `import type` 누락(verbatimModuleSyntax), `src/routeTree.gen.ts` 직접 수정(자동 생성 파일)
+            - 새 API 추가 시 `src/mocks/handlers.ts` 목 누락
+            - 접근성(시맨틱 마크업, 키보드 접근), Tailwind 유틸리티 컨벤션 준수
+
+            구체적 이슈는 mcp__github_inline_comment__create_inline_comment 도구를 반드시
+            confirmed: true 옵션과 함께 사용해 인라인 코멘트로 남기고(버퍼링/분류 없이 바로 게시),
+            전반적 총평은 top-level 코멘트로 남겨라.
+          # --model: Sonnet 5 고정. 인라인 코멘트 게시 도구는 명시적으로 허용해야 실제로 코멘트가 달린다
+          claude_args: |
+            --model claude-sonnet-5
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"

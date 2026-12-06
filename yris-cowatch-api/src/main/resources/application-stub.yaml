@@ -1,0 +1,19 @@
+spring:
+  autoconfigure:
+    # 대체 구현은 브로커를 쓰지 않는다 — 방 이벤트·제어 명령을 이 서버 안에서만 전한다. 자동 구성을 빼 브로커 연결을 한 번도 시도하지 않는다.
+    exclude: org.springframework.boot.amqp.autoconfigure.RabbitAutoConfiguration
+
+yris:
+  cors:
+    # 대체 구현은 모든 경로를 모든 출처에 연다(자격 증명 없음) — 확장 ID가 정해지기 전에도 확장 개발자가 부를 수 있게.
+    allowed-origins: "*"
+  realtime:
+    # 실시간 연결도 모든 Origin을 연다 — 연결 판정(토큰·하트비트·구독)은 운영과 같고 이것만 다르다.
+    allowed-origins: "*"
+  chat:
+    dynamodb:
+      # stub은 로컬 전용이다. 기본값을 비워 두면 ChatLocalTableInitializer가 실제 AWS에 테이블을 만들 수 있다.
+      endpoint: ${YRIS_CHAT_DYNAMODB_ENDPOINT:http://localhost:8000}
+    report:
+      # 신고 처리 구분을 응답 헤더 X-Report-Outcome에 싣는다 — 테스트 클라이언트가 보여 준다. 운영 기본은 꺼짐.
+      expose-outcome: true

@@ -1,0 +1,219 @@
+plugins {
+	id 'java'
+	id 'java-test-fixtures'
+	id 'jvm-test-suite'
+	id 'org.springframework.boot' version '4.1.2'
+	id 'io.spring.dependency-management' version '1.1.7'
+	id 'com.diffplug.spotless' version '8.11.0'
+	id 'checkstyle'
+}
+
+group = 'com.yris'          // 베이스 패키지: com.yris.admin (group + artifact 'admin')
+version = '0.0.1-SNAPSHOT'
+
+ext {
+	archunitVersion = '1.5.1'
+	// 통합 테스트가 발주 클라이언트를 가짜로 갈아 끼우므로 그 타입이 두 소스셋의 컴파일
+	// 클래스패스에 함께 있어야 한다 — 버전이 갈리면 같은 타입이 두 벌이 된다.
+	awsSdkVersion = '2.59.3'
+}
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+// 임베디드 DB 재유입 차단(testing.md 테스트 DB 절 — 전 계층 PostgreSQL 단일 엔진).
+// H2가 클래스패스에 오르면, 컨테이너를 못 받은 테스트가 부팅 실패 대신
+// 조용히 인메모리 H2 위에서 초록으로 통과한다 — 결정이 코드에서 무효화되는 유일한 경로다.
+// 직접 선언뿐 아니라 전이 의존으로 딸려오는 것도 여기서 막는다.
+configurations.configureEach {
+	exclude group: 'com.h2database'
+	exclude group: 'org.hsqldb'
+	exclude group: 'org.apache.derby'
+	exclude group: 'org.springframework.boot', module: 'spring-boot-h2console'
+}
+
+// 포맷: Spotless(google-java-format)가 전담한다. `./gradlew spotlessApply`로 정리.
+// 참고: palantir-java-format은 JDK 25 런타임에서 실행되지 않아(javac 내부 API 변경) google-java-format을 사용한다.
+spotless {
+	java {
+		target 'src/**/*.java'
+		googleJavaFormat('1.36.1')
+		removeUnusedImports()
+		trimTrailingWhitespace()
+		endWithNewline()
+	}
+}
+
+// 컨벤션: Checkstyle(Google Java Style 기반)이 네이밍·import·구조만 검사한다.
+// 들여쓰기 등 포맷은 Spotless가 소유하므로 포맷 전용 모듈은 제외했다.
+checkstyle {
+	toolVersion = '10.26.1'
+	configFile = file("${rootDir}/config/checkstyle/checkstyle.xml")
+	maxWarnings = 0      // 경고도 빌드 실패로 취급
+	ignoreFailures = false
+}
+
+// 소스셋 목록의 소유자는 Gradle이다. CI가 checkstyle 태스크를 손으로 나열하면
+// 새 소스셋이 생겼을 때 그 소스셋만 무검사로 샌다.
+tasks.register('checkstyleAll') {
+	group = 'verification'
+	description = '전 소스셋 Checkstyle'
+	dependsOn tasks.withType(Checkstyle)
+}
+
+dependencies {
+	// 헬스 프로브 하나만 연다. 나머지 actuator 엔드포인트는 노출 목록에서 빠지며,
+	// 그 목록이 늘지 않는 것이 무인증 표면을 묶어 두는 유일한 장치다(application.yaml 참고).
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	// 감사 기록 실패 카운터(yris.audit.record.failed)와 커넥션 풀 지표를 같은 태스크의 Datadog Agent 사이드카로 내보낸다
+	// (FDH-230 SPEC §6.4). 내보내기는 qa·prod에서만 켜고, 필터가 그 둘만 통과시킨다(MetricsExportConfig).
+	implementation 'io.micrometer:micrometer-registry-statsd'
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-flyway'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	implementation 'org.flywaydb:flyway-database-postgresql'
+	// 커버 업로드가 쓰는 객체 저장소 클라이언트 하나뿐이다. BOM 버전은 yris-core-api와 맞춘다 —
+	// 두 레포가 같은 계정·같은 자격증명 체인을 타므로 SDK 세대가 갈리면 진단이 두 벌이 된다.
+	implementation platform("software.amazon.awssdk:bom:${awsSdkVersion}")
+	implementation 'software.amazon.awssdk:s3'
+	// 잡 발주가 파이프라인 태스크를 띄우는 데 쓰는 클라이언트. 같은 BOM을 타므로 자격증명 체인·리전 해석이
+	// 커버 업로드와 한 벌이다 — SDK 세대가 갈리면 같은 실패를 두 벌로 진단하게 된다.
+	implementation 'software.amazon.awssdk:ecs'
+	// 게시본을 올리는 저장소 클라이언트(FDH-183). 같은 BOM을 타므로 자격증명 체인·리전 해석이 위 둘과 한 벌이다.
+	// dynamodb-enhanced 는 EnhancedDocument 하나 때문이다 — JSON 문자열 ↔ AttributeValue 왕복 변환기이고,
+	// 빈 매핑(DynamoDbEnhancedClient)은 쓰지 않는다. 서빙(yris-core-api)이 읽을 때 쓰는 것과 같은 변환기라
+	// 쓰기와 읽기가 대칭이고, 그 대칭이 payload 무변환 계약(C-1)의 실질적 보증이다.
+	implementation 'software.amazon.awssdk:dynamodb'
+	implementation 'software.amazon.awssdk:dynamodb-enhanced'
+	// 게시·공개 축 변경 뒤 사용자 웹 가이드 페이지의 CloudFront 캐시를 지우는 클라이언트. 같은 BOM을 탄다.
+	implementation 'software.amazon.awssdk:cloudfront'
+	// 비밀번호 검증에 필요한 것은 해싱 함수 하나뿐이다. 스타터가 아니라 crypto 모듈만 붙여
+	// 필터체인·자동설정이 딸려 오지 않게 한다 — 인증은 이 레포가 직접 짠 인터셉터가 한다.
+	implementation 'org.springframework.security:spring-security-crypto'
+	// 세션 저장소(SD-5). 저장소 빈은 SessionStoreConfig가 직접 만든다 — Redis가 닿지 않으면 메모리로 넘기는 래퍼가 필요해서다.
+	implementation 'org.springframework.boot:spring-boot-starter-session-data-redis'
+	compileOnly 'org.projectlombok:lombok'
+	developmentOnly 'org.springframework.boot:spring-boot-devtools'
+	// 계약 거절 문면을 서버 오류 메시지 필드로 읽는다 — 드라이버가 붙이는 머리·PL/pgSQL 위치 줄을 걷어 낸 원문이다(공개 회차 게이트웨이).
+	implementation 'org.postgresql:postgresql'
+	annotationProcessor 'org.projectlombok:lombok'
+
+	// testFixtures — 두 테스트 소스셋이 공유하는 Testcontainers 설정·정리 헬퍼가 산다.
+	// dependency-management 플러그인이 testFixtures 구성에는 BOM을 얹지 않아 직접 붙인다.
+	testFixturesImplementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+	testFixturesImplementation 'org.springframework.boot:spring-boot-test'
+	// 메타 애노테이션(@PostgresDataJpaTest 등)이 @DataJpaTest·@SpringBootTest를 합성한다.
+	testFixturesImplementation 'org.springframework.boot:spring-boot-data-jpa-test'
+	testFixturesImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testFixturesImplementation 'org.testcontainers:testcontainers-postgresql'
+	// 게시본 저장소 컨테이너 공급도 PG와 같은 자리에 산다 — 두 테스트 소스셋이 같은 싱글턴을 본다.
+	testFixturesImplementation platform("software.amazon.awssdk:bom:${awsSdkVersion}")
+	testFixturesImplementation 'software.amazon.awssdk:dynamodb'
+	testFixturesImplementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	// 보호 컨트롤러 슬라이스가 쓰는 세션 주입 지원이 MockHttpSession을 만든다.
+	testFixturesImplementation 'org.springframework:spring-test'
+	// MockMvc에 심은 세션을 실제 세션 저장소로 옮기는 필터(MockSessionBridgeFilter)가 저장소 타입을 참조한다.
+	testFixturesImplementation 'org.springframework.session:spring-session-core'
+	// 서블릿 API는 소비하는 두 테스트 소스셋의 런타임에 이미 있다 — 여기서는 컴파일에만 필요하다.
+	testFixturesCompileOnly 'jakarta.servlet:jakarta.servlet-api'
+
+	testImplementation testFixtures(project())
+	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+	testImplementation 'org.testcontainers:testcontainers-postgresql'
+	testImplementation "com.tngtech.archunit:archunit-junit5:${archunitVersion}"
+	testCompileOnly 'org.projectlombok:lombok'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testAnnotationProcessor 'org.projectlombok:lombok'
+}
+
+// 테스트 티어 분리(ci.md 확정 "테스트 스텝 분리").
+// 통합 테스트(@SpringBootTest)는 src/integrationTest 소스셋에 물리적으로 격리한다 —
+// 태그 누락에 의한 오분류가 원리적으로 불가하다.
+testing {
+	suites {
+		test {
+			useJUnitJupiter()
+
+			targets {
+				all {
+					testTask.configure {
+						// TestcontainersEnforcementTest가 integrationTest 소스셋까지 검사한다 —
+						// 산출 디렉터리가 있어야 읽을 수 있다.
+						dependsOn tasks.named('compileIntegrationTestJava')
+						// 슬라이스 컨텍스트(@WebMvcTest 30여 개·@DataJpaTest)가 캐시에 쌓인다. 테스트 JVM 기본 힙 512MB에서는
+						// 편성표(cowatchschedule) 슬라이스가 더해진 뒤 로컬도 Full GC 300회로 겨우 버티고 CI는 "Java heap space"로 멈췄다(실측).
+						maxHeapSize = '1g'
+					}
+				}
+			}
+		}
+
+		integrationTest(JvmTestSuite) {
+			useJUnitJupiter()
+
+			dependencies {
+				implementation project()
+				implementation testFixtures(project())
+				// 헬스가 무엇을 보고 상태를 정하는지 등록부에서 직접 세는 검사가 actuator 타입을 참조한다.
+				implementation 'org.springframework.boot:spring-boot-starter-actuator'
+				// 세션 저장소 검사(SessionStoreIT)가 Redis 키를 직접 읽고 저장소를 새로 세워 재기동을 흉내 낸다.
+				implementation 'org.springframework.boot:spring-boot-starter-session-data-redis'
+				// 발주 통합 테스트가 실행 기반 클라이언트를 가짜로 갈아 끼운다 — 실 AWS 호출 0.
+				implementation platform("software.amazon.awssdk:bom:${awsSdkVersion}")
+				implementation 'software.amazon.awssdk:ecs'
+				// 게시 통합 테스트가 dynamodb-local 컨테이너에 실제로 아이템을 올리고 되읽는다.
+				implementation 'software.amazon.awssdk:dynamodb'
+				implementation 'software.amazon.awssdk:dynamodb-enhanced'
+				implementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+				implementation 'org.springframework.boot:spring-boot-starter-flyway-test'
+				implementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+				implementation 'org.springframework.boot:spring-boot-testcontainers'
+				implementation 'org.testcontainers:testcontainers-junit-jupiter'
+				implementation 'org.testcontainers:testcontainers-postgresql'
+				// 사실 목록 조회가 쪽 크기와 무관하게 같은 수의 문장을 내는지 센다 — 파이프라인 저장소 커넥션을 감싸 실행 문장을 센다.
+				implementation 'net.ttddyy:datasource-proxy:1.11.1'
+				compileOnly 'org.projectlombok:lombok'
+				annotationProcessor 'org.projectlombok:lombok'
+			}
+
+			targets {
+				all {
+					testTask.configure {
+						shouldRunAfter(tasks.named('test'))
+						// 컨텍스트 캐시가 JVM이 끝날 때까지 컨텍스트 18개(각각 EMF 넷·커넥션 풀 넷)를 쥔다. 기본 힙 512MB에서는
+						// 같이보기(FDH-230) IT 두 컨텍스트가 더해진 뒤 전체 실행이 "Java heap space"로 멈췄다(실측).
+						// 챗봇 기록 조회(FDH-356) IT 컨텍스트와 풀 다섯째가 더해진 뒤 1g 에서도 같은 자리에서 멈춰 올렸다(실측).
+						maxHeapSize = '1536m'
+					}
+				}
+			}
+		}
+	}
+}
+
+// jvm-test-suite 는 test 스위트만 check 에 자동 연결한다. 배선하지 않으면
+// ./gradlew build 가 통합 테스트를 한 번도 돌리지 않고 초록이 된다 — 로컬 게이트에 구멍이 남는다.
+// Docker 요구가 늘지는 않는다: src/test 의 슬라이스 테스트가 이미 컨테이너를 쓴다.
+// CI 는 test·integrationTest 를 직접 호출하므로 ci.md 의 2스텝 분리는 그대로다.
+tasks.named('check') {
+	dependsOn(testing.suites.integrationTest)
+}
+
+// 배포 아티팩트는 이름 고정 — Dockerfile 이 글롭 없이 build/libs/application.jar 를 집는다.
+// 글롭(*.jar)은 이 레포에서 성립하지 않는다: java-test-fixtures 때문에 build/libs 에
+// plain jar · testFixtures jar · boot jar 세 개가 함께 떨어진다(실측).
+tasks.named('bootJar') {
+	archiveFileName = 'application.jar'
+}

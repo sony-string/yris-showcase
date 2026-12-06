@@ -1,0 +1,35 @@
+# 경로: .github/dependabot.yml
+# Gradle 의존성과 GitHub Actions 버전을 주기적으로 업데이트한다.
+# 소규모 팀의 PR 부담을 줄이기 위해 minor/patch는 그룹으로 묶는다.
+version: 2
+updates:
+  # Gradle 프로젝트 (레포 루트)
+  - package-ecosystem: gradle
+    directory: /
+    target-branch: "develop"   # 2단 병합(D-13) — 기본 브랜치 직행이면 develop 미경유 의존성 변경이 생긴다
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      gradle-minor-patch:
+        update-types:
+          - minor
+          - patch
+    labels:
+      - dependencies
+
+  # GitHub Actions 워크플로(.github/workflows)
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: "develop"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      actions-minor-patch:
+        update-types:
+          - minor
+          - patch
+    labels:
+      - dependencies
+      - ci

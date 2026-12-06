@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 이벤트 화면(/event/watch-type)의 글꼴 — 스타일시트 하나만 받고, 글꼴 파일은 그 글꼴을 쓰는 화면에서만 내려받는다. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;900&display=swap"
+    />
+    <!-- 가이드 페이지 첫 HTML에는 서버(core-api)가 #root 안에 가이드 본문을 글로 넣어 보낸다 —
+         스크립트를 돌리지 않는 검색·AI 수집기와 미리보기 로봇이 읽을 몫이다.
+         스크립트가 도는 브라우저에서는 앱이 곧 같은 자리를 다시 그리므로 그 본문을 처음부터 숨긴다.
+         숨기지 않으면 앱이 뜨기 전 글 본문이 잠깐 보였다 사라지며 화면이 출렁인다. -->
+    <script>
+      document.documentElement.classList.add('js')
+    </script>
+    <style>
+      .js [data-yris-ssr] {
+        display: none;
+      }
+    </style>
+    <title>Yris(이리스) — 스포일러 없는 애니메이션 가이드</title>
+    <meta
+      name="description"
+      content="이리스(Yris)는 지금 본 회차까지만 정리한 애니 인물·줄거리 가이드예요. 헷갈리는 장면은 AI 챗봇에게 묻고, 친구와는 같이보기로 함께 봐요."
+    />
+    <!-- 공유 미리보기 — 메신저·SNS의 미리보기 로봇은 스크립트를 돌리지 않고 이 HTML만 읽는다.
+         어느 주소에나 같은 HTML이 나가므로 모든 링크가 이 한 벌로 보인다.
+         og:url은 두지 않는다. 한 값으로 고정하면 모든 주소가 홈을 자기 대표 주소로 내세운다.
+         없으면 미리보기 로봇은 공유된 그 주소를 쓴다. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Yris" />
+    <meta
+      property="og:title"
+      content="Yris(이리스) — 스포일러 없는 애니메이션 가이드"
+    />
+    <meta
+      property="og:description"
+      content="이리스(Yris)는 지금 본 회차까지만 정리한 애니 인물·줄거리 가이드예요. 헷갈리는 장면은 AI 챗봇에게 묻고, 친구와는 같이보기로 함께 봐요."
+    />
+    <meta property="og:image" content="https://yris.live/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="책 뒤에서 고개를 내민 보랏빛 고양이 소녀와 Yris 로고"
+    />
+    <meta property="og:locale" content="ko_KR" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- 네이버 서치어드바이저 소유 확인 — 네이버가 주기적으로 다시 확인하므로 지우면 소유권을 잃는다 -->
+    <meta
+      name="naver-site-verification"
+      content="10fc1d51fb04cd6e2f4056d353f08f3992cee494"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

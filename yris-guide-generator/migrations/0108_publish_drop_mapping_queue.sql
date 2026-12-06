@@ -1,0 +1,21 @@
+-- 0108 · publish 소유 · contract 스키마 — 소비처 없는 자막 매핑 큐 뷰 제거
+--
+-- 존재 이유: `v_mapping_queue`(0023)는 `subtitle_mapping_issue`의 미해소분만 담는 자막 전용
+-- 표면이었는데, 0093이 붙은 매핑까지 한 표면에 싣는 `v_subtitle_mapping`을 세우면서 그 모수를
+-- 통째로 흡수했다(미해소분 = `mapping_state = 'review_required'` 갈래). 같은 사실을 두 표면이
+-- 내면 소비 화면이 어느 쪽을 보느냐로 갈리고, 「미처리 건수」가 표면마다 다르게 나온다.
+--
+-- 소비처를 전수 확인한 결과 남은 곳이 없다: 파이프라인 코드에는 계약 스토어 접근자 하나뿐이었고
+-- (이 커밋에서 함께 제거), 어드민 화면과 실검수 스냅샷 덤프는 이미 `v_subtitle_mapping`과
+-- `v_source_mapping_queue` 두 축만 읽는다. 호환용 잔존을 두지 않고 깔끔히 내린다.
+--
+-- ⚠️ 백킹 테이블 `subtitle_mapping_issue`(0020, subtitle 소유)는 **건드리지 않는다** — 그 표는
+--    여전히 `v_subtitle_mapping`의 검수 대상 갈래가 읽는 원천이다. 이 파일이 지우는 것은 그 위에
+--    얹혔던 계약 뷰 하나뿐이다.
+-- ⚠️ GRANT 정리 문장을 따로 두지 않는다. 0023의 부여가 `GRANT SELECT ON ALL TABLES IN SCHEMA
+--    contract`라 이 뷰만의 개별 ACL이 없고, 뷰 객체가 사라지면 그 객체에 딸린 권한도 함께
+--    사라진다(남는 것이 없으니 REVOKE할 대상도 없다).
+-- ⚠️ `IF EXISTS`를 붙인다 — 0023 이후로 이 뷰를 지운 적이 없어 실 DB에는 반드시 있지만,
+--    재적용·부분 적용된 환경에서 이 한 줄 때문에 마이그레이션 전체가 멈추는 쪽이 더 나쁘다.
+
+DROP VIEW IF EXISTS contract.v_mapping_queue;

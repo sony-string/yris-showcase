@@ -1,0 +1,521 @@
+spring:
+  application:
+    name: yris-cowatch-api
+
+  # datasource는 여기에 선언하지 않는다. 로컬은 ./gradlew bootTestRun(Testcontainers)이,
+  # 테스트는 TestcontainersConfiguration의 접속 속성이, qa·prod는 아래 프로파일 문서가 채운다.
+  datasource:
+    hikari:
+      # 풀 지표의 태그 pool 값이다. 비워 두면 Hikari가 HikariPool-1 식 이름을 붙여 대시보드·경보가 번호에 묶인다.
+      pool-name: cowatch
+      # 커넥션 풀 연결 대기 상한(기본 30초). DB 장애 때 요청·STOMP 스레드를 오래 묶지 않고 빨리 실패해
+      # 호출자의 재시도로 넘긴다. 부하 테스트로 조정한다.
+      connection-timeout: 3000
+      data-source-properties:
+        # 드라이버 소켓 읽기 제한(초). 쿼리 시간 제한은 DB에 취소 요청을 보내는 방식이라, DB가 응답 없이 멈추면
+        # (네트워크 단절·일시 정지) 취소도 답이 없어 끊기지 않는다 — 그때 요청 스레드가 무기한 묶이지 않게 한다.
+        # 쿼리 제한 2초가 먼저 작동하도록 그보다 길게 둔다. 마이그레이션도 이 연결 설정을 쓴다.
+        socketTimeout: 5
+        # 취소 요청의 응답 대기(초, 드라이버 기본 10초). 소켓 읽기가 실패한 쿼리는 먼저 보낸 취소가 끝나기를 기다렸다
+        # 돌아오므로, 기본값이면 응답 없는 DB에서 쿼리 제한 2초 + 취소 대기 10초 = 12초 뒤에야 끊긴다(실측).
+        # 2초면 4초로 소켓 제한 5초 안에 든다. 평소 취소는 ms 단위로 끝난다.
+        cancelSignalTimeout: 2
+
+  jdbc:
+    template:
+      # JdbcTemplate·JdbcClient 쿼리 시간 제한. 평소 쿼리는 ms 단위라 순간 지연은 넘기고 장애는 빨리 끊는다.
+      query-timeout: 2s
+
+  jpa:
+    # OSIV off — 뷰 렌더 시점의 lazy 로딩을 막아 트랜잭션 경계를 service에 가둔다(backend-module.md).
+    open-in-view: false
+    hibernate:
+      # 스키마 권위는 Flyway 단독이다. ddl-auto에 의존하지 않는다.
+      ddl-auto: none
+    properties:
+      hibernate:
+        jdbc:
+          # 저장 시각은 UTC다. JDBC가 값을 바인딩할 때 쓰는 캘린더 기본이 JVM 타임존이라 여기서 못박는다.
+          time_zone: UTC
+      jakarta:
+        persistence:
+          query:
+            # JPA 조회는 spring.jdbc.template.query-timeout을 타지 않는다 — 같은 2초 제한을 따로 건다(ms).
+            timeout: 2000
+
+  flyway:
+    locations: classpath:db/migration
+    # 경로 오타를 "적용할 마이그레이션 0건"으로 조용히 통과시키지 않는다.
+    fail-on-missing-locations: true
+
+  data:
+    redis:
+      # 명령 시간 제한. 기본값(Lettuce 60초)에 기대지 않는다 — 평소 명령은 1ms 안쪽이라 공유 노드의 순간 지연은
+      # 넘길 여유가 있고, 생성·입장 응답 목표와 실시간 연결 스레드를 오래 묶지 않는 값이다. 부하 테스트로 조정한다.
+      timeout: 500ms
+
+  rabbitmq:
+    # 서버 간 브리지의 브로커 연결. 접속 주소·계정은 여기 두지 않는다 — 로컬은 Boot 기본값(localhost:5672),
+    # 테스트는 공용 픽스처(TestcontainersConfiguration)가 속성으로 넣고, qa·prod는 아래 프로파일 문서가 채운다. stub 프로파일은 브로커를 쓰지 않는다.
+    # 하트비트 10초 — 응답 없이 끊긴 연결을 약 20초 안에 알아챈다.
+    requested-heartbeat: 10s
+    connection-timeout: 2s
+    # 연결 전체의 브로커 응답 대기 상한(소비자 시작·선언·채널 열기). 방 바인딩의 1초 마감은 이 값이 아니라 부른 쪽 대기로 건다.
+    # 이 값을 그만큼 줄이면 느린 브로커에서 포기한 「채널 열기」가 브로커에만 늦게 열린 채 남아, 소비자가 다시 시작할 때마다 쌓인다.
+    channel-rpc-timeout: 10s
+    cache:
+      channel:
+        # 대기 시간이 0보다 크면 크기가 연결당 채널 상한이 된다. 다 쓰였을 때 대기를 넘기면 그 호출만 실패한다.
+        # 연결은 서버당 둘(소비·발행)이라 서버당 채널은 최대 16이다 — 브로커의 노드당 채널 한도를 태스크 수로 나눠 쓴다.
+        size: 8
+        checkout-timeout: 100ms
+    # 발행 확인(correlated)은 여기서 켜지 않는다 — 켜면 소비 연결의 채널까지 확인 모드로 열린다. 서버 간 브리지가
+    # 발행 연결에만 켠다(BridgeConfig). 받을 서버가 없는 방은 정상이라 발행 반환은 켜지 않는다.
+
+  lifecycle:
+    # 웹 요청 마무리 한도(단계마다 비동기 정지를 기다리는 상한이기도 하다 — 연결 나눠 닫기 12초가 이 안에 든다).
+    # REST는 DB 대기 3초·쿼리 2초로 묶여 15초면 끝난다. 컨테이너 종료 대기(stopTimeout 90초)가 이것과 나눠 닫기·
+    # 기록 드레인 등 뒤 단계를 함께 덮는다 — 단계별 최악 합 약 77초(빈 소멸의 채팅 DynamoDB 클라이언트 닫기 약 2초
+    # 포함 — 그 이벤트 루프가 조용해지지 않으면 최대 16초까지 기다린다). 종료 최악 합은 이 주석에만 적는다.
+    timeout-per-shutdown-phase: 15s
+
+  mvc:
+    formcontent:
+      filter:
+        # 폼 본문 필터를 끈다 — 이 서버는 JSON 본문만 받는다. 켜 두면 PUT·PATCH·DELETE의 폼 본문
+        # (application/x-www-form-urlencoded)을 이 필터가 인증보다 먼저 해석하고, 퍼센트 인코딩이 깨졌으면
+        # 공통 오류 처리기에 닿지 않는 예외로 500과 스택 전체 ERROR를 남긴다 — 누구나 ERROR 로그를 늘릴 수 있다.
+        # 끄면 그런 요청은 본문을 해석하지 않고 컨트롤러 판정(없는 메서드 405 등)으로 끝난다.
+        enabled: false
+
+server:
+  # 로컬 기본 — core 8080·core 내부 포트 8081과 겹치지 않게.
+  port: 8082
+  # 프로파일 공통 — qa·prod 블록은 포트만 덮으므로 운영에도 그대로 적용된다. mime-types는 기본값(application/json 포함, text/event-stream 제외)을 쓴다.
+  compression:
+    enabled: true
+    min-response-size: 2KB
+  tomcat:
+    # 실시간 연결 상한(yris.realtime.max-connections)보다 조금 크게 — 상한 판정 전의 소켓과 REST 요청 몫.
+    max-connections: 2200
+    threads:
+      # 요청 스레드 — REST(yris.realtime.rest-max-concurrent 150)와 실시간 수신·송신 완료 알림(나머지 50)이 나눠 쓴다.
+      # 기본값과 같지만 그 나눔의 기준이라 적어 둔다. 바꾸면 REST 상한도 같은 비율로 바꾼다.
+      max: 200
+    mbeanregistry:
+      # 요청 스레드 지표(tomcat.threads.busy·current·config.max)는 Tomcat의 JMX 등록에서 읽는다. Boot 기본은 등록을 꺼
+      # 그 지표가 아예 생기지 않는다 — 부하 중 「요청 스레드가 모자란가」를 보려고 켠다.
+      enabled: true
+
+# ALB 헬스체크 계약 (yris-infra ecs-service 모듈): GET /actuator/health → 200
+# health만 노출한다 — 그 밖의 actuator 경로는 404다.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  # 헬스는 앱이 살아 있는지만 본다. Redis·DB·브로커 장애는 모든 태스크에 똑같이 걸려 태스크를 바꿔도 낫지 않고
+  # 웹소켓 연결만 전부 끊긴다 — 그 장애는 로그·경보로 안다.
+  health:
+    redis:
+      enabled: false
+    db:
+      enabled: false
+    rabbit:
+      enabled: false
+  statsd:
+    metrics:
+      export:
+        # 커넥션 풀 지표(태그 pool)를 같은 태스크의 Datadog Agent 사이드카로 보낸다. 로컬·테스트엔 받을 에이전트가
+        # 없어 끈다 — qa·prod 프로파일이 켠다.
+        enabled: false
+        flavor: datadog
+        host: localhost
+        port: 8125
+
+logging:
+  structured:
+    # 콘솔에 한 줄 JSON — 필드 이름은 backend/observability.md(timestamp·level·service·traceId·logger·message).
+    format:
+      console: logstash
+    json:
+      rename:
+        "[@timestamp]": timestamp
+        logger_name: logger
+      add:
+        service: yris-cowatch-api
+      customizer: com.yris.cowatch.common.config.TraceIdLogCustomizer
+
+yris:
+  auth:
+    token:
+      # core의 액세스 토큰 서명 키와 같은 이름·값. 아래 기본값은 로컬·테스트 전용이고 core 로컬 기본값과 같다.
+      access-signing-secret: ${YRIS_AUTH_ACCESS_SIGNING_SECRET}
+
+  cors:
+    # 교차 출처 허용 목록(콤마 구분). 운영 값은 qa·prod 문서, stub은 전부 허용.
+    allowed-origins: ${YRIS_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+  asset:
+    # 커버 CDN base. 로컬·테스트는 고정 가짜 값이고, qa·prod는 기본값 없이 주입받는다.
+    base-url: ${YRIS_ASSET_BASE_URL:https://asset.test}
+
+  web-page:
+    # 티어표 공유 미리보기의 웹 주소 — 앱 HTML 틀(/index.html)·og:url·그림 주소·기본 그림 주소가 모두 여기서 나온다.
+    # 로컬은 웹 dev 서버다. 틀은 S3 기본 동작(/index.html)에서 오므로 /event/tierlists/* 동작을 다시 타지 않는다.
+    base-url: http://localhost:5173
+
+  core:
+    # core 내부 포트. 로컬 core는 8081로 내부 포트를 연다. qa·prod는 기본값 없이 주입받는다.
+    internal-base-url: ${YRIS_CORE_INTERNAL_BASE_URL:http://localhost:8081}
+
+  room:
+    host-room-limit: 1
+    title-max-length: 50
+    create-lock-ttl: 10s
+    ended-room-retention: 24h
+    record:
+      # 참여 기록 쓰기 재시도 간격 — 간격 수가 곧 재시도 횟수(3회)다.
+      retry-delays: 200ms,1s,3s
+      pending-flush-interval: 30s
+      # 기록 쓰기가 DB 연결을 둘 넘게 쓰지 않게 해 요청 처리 몫을 남긴다. 한가할 때는 스레드를 모두 거둔다.
+      max-threads: 2
+      queue-capacity: 1000
+      keep-alive: 60s
+      drain-timeout: 20s
+    join-attempts:
+      # 비번방 입장 코드를 사용자마다 창 안에 모든 비번방 합산 limit회까지 틀릴 수 있다. 창은 첫 틀림부터 잰다(고정 창).
+      limit: ${YRIS_ROOM_JOIN_ATTEMPTS_LIMIT} # [비공개] 운영 값 제외
+      window: ${YRIS_ROOM_JOIN_ATTEMPTS_WINDOW} # [비공개] 운영 값 제외
+
+  guest:
+    purge:
+      # 비회원 정리 — 보관 기간은 처리방침의 숫자와 같다(접속 기록 90일, 비회원 기록은 마지막 이용부터 90일).
+      enabled: true
+      interval: 1h
+      initial-delay: 10m
+      # 하루 한 번은 날짜별 완료 표지가 정한다. 실행 잠금은 도는 동안만 쥔다 — 도중에 죽은 대의 잠금은 이 수명 뒤 풀려 같은 날 다시 돈다.
+      run-lock-ttl: 1h
+      access-retention: 90d
+      guest-retention: 90d
+      batch-size: 500
+
+  lobby:
+    page-size: 24
+    # 목록 200 응답의 캐시 수명 — CDN·브라우저가 같은 조건의 목록을 이만큼 재사용한다.
+    cache-max-age: 30s
+    reconcile-enabled: true
+    reconcile-interval: 30s
+    reconcile-initial-delay: 5s
+    # 대조 잠금 수명 — 대조 주기와 같게 둔다. 성공한 회차는 잠금을 풀지 않아 여러 대가 떠도 클러스터 전체에서 주기마다 한 번 돈다.
+    reconcile-lock-ttl: 30s
+    new-room-grace: 10s
+    ended-room-sweep-after: 1m
+
+  schedule:
+    # 편성표 시간 값 — 정본은 편성표 계약 「시간 값」. 편성은 시작까지 min-lead보다 넘게 남아야 한다(정확히 같으면 거절).
+    min-lead: 5m
+    # 봇 잇기 창은 시작 − 이 값부터 끝 시각 전까지 — admin-api가 방을 여는 시작 1시간 전에 여유 5분을 더했다.
+    link-opens-before: 65m
+    # 회원 취소는 시작 − 이 값 전까지만(= 방이 열리는 시각).
+    cancel-closes-before: 1h
+    # 편성 한 칸 길이 상한. schedule_slot 표의 DB 제약(V21 ck_schedule_slot_time)도 3시간이라 함께 바꾼다.
+    max-duration: 3h
+
+  presence:
+    # 방장 유예·빈 방 60초는 정책 값이라 운영에서 바꾸지 않는다.
+    grace-period: 60s
+    empty-period: 60s
+    sweep:
+      interval: 1s
+      batch: 100
+    retry-delay: 5s
+    timer-lock-ttl: 10s
+    heartbeat:
+      interval: 5s
+      # rebuild-after는 dead-after보다 작게 — 서버 사이 시계 오차 여유.
+      dead-after: 30s
+      rebuild-after: 20s
+    reserve-delay: 1s
+    publish:
+      threads: 2
+      queue: 1000
+    retry:
+      max-pairs: 10000
+      batch: 200
+    dead-instance:
+      batch: 200
+    scheduling:
+      # 테스트는 끄고 스윕·생존 갱신을 직접 부른다(통합 테스트 설정 파일).
+      enabled: true
+    handover:
+      max-attempts: 3
+    host-broadcast:
+      # 방송 실행기는 스레드 하나 고정이다 — 한 서버 안의 방장 변경을 받은 순서로 낸다.
+      queue-capacity: 1000
+    reconcile:
+      # 테스트는 끄고 reconcileOnce()를 직접 부른다(통합 테스트 설정 파일).
+      enabled: true
+      interval: 60s
+      # 로비 대조 첫 실행(약 5초)이 복구한 방의 방 상태를 먼저 채우게 그보다 길게 둔다.
+      initial-delay: 30s
+      # 대조 잠금 수명 — 대조 주기와 같게 둔다. 성공한 회차는 잠금을 풀지 않는다.
+      lock-ttl: 60s
+      new-room-grace: 10s
+      status-batch: 500
+    room-close:
+      executor:
+        pool-size: 2
+        queue-capacity: 1000
+    episode-completed:
+      retry-delays: 200ms, 1s, 3s
+  realtime:
+    # 핸드셰이크 허용 Origin(패턴 가능, 콤마 구분). 방 REST의 CORS 목록과 별개다 — 운영은 확장 origin 둘(확장 ID 전달 뒤), 웹 origin 없음.
+    allowed-origins: ${YRIS_REALTIME_ALLOWED_ORIGINS:http://localhost:5173}
+    # 연결 상한·채널 스레드·송신 한도는 초기값이다 — 부하 실험 뒤 설정만 바꾼다.
+    max-connections: 2000
+    # 동시에 처리하는 REST 요청 상한 — 넘는 요청은 기다리지 않고 503 server-busy. 요청 스레드(server.tomcat.threads.max 200)
+    # 가운데 나머지 50은 받은 STOMP 프레임 읽기와 비동기 송신 완료 알림 몫이다. WebSocket 연결 요청·/actuator/**는 세지 않는다.
+    rest-max-concurrent: 150
+    inbound-threads: 16
+    outbound-threads: 8
+    send-time-limit: 10s
+    send-buffer-limit: 256KB
+    # 업그레이드 뒤 CONNECT 대기 — 스프링 첫 메시지 대기(60초)가 아니라 자체 검사가 맡는다.
+    connect-timeout: 10s
+    connect-timeout-check: 5s
+    # 서버 하트비트(ms). 테스트만 줄인다.
+    heartbeat: 10000
+    max-rooms-per-connection: 5
+    max-connections-per-user: ${YRIS_REALTIME_MAX_CONNECTIONS_PER_USER} # [비공개] 운영 값 제외
+    rate:
+      refill-per-second: ${YRIS_REALTIME_RATE_REFILL_PER_SECOND} # [비공개] 운영 값 제외
+      capacity: ${YRIS_REALTIME_RATE_CAPACITY} # [비공개] 운영 값 제외
+      overflow-limit: ${YRIS_REALTIME_RATE_OVERFLOW_LIMIT} # [비공개] 운영 값 제외
+      extreme-per-second: ${YRIS_REALTIME_RATE_EXTREME_PER_SECOND} # [비공개] 운영 값 제외
+    subscribe-retry:
+      intervals: 500ms,1s,2s,4s,8s
+      max-interval: 10s
+      jitter: 0.2
+      max-pending-per-connection: 15
+      max-pending: 1000
+      threads: 2
+      queue-capacity: 100
+      defer-after-failure: 1s
+    audit:
+      period: 10s
+    drain:
+      duration: 10s
+      interval: 100ms
+    metrics:
+      cloudwatch:
+        # prod 배포 작업이 켜고 네임스페이스(PutMetricData 권한 조건 값)를 준다. 로컬은 AWS를 부르지 않는다.
+        enabled: ${YRIS_REALTIME_METRICS_CLOUDWATCH_ENABLED:false}
+        namespace: ${YRIS_REALTIME_METRICS_CLOUDWATCH_NAMESPACE:}
+
+  sync:
+    # 값의 정본은 SPEC-FDH-233-sync-api §2·§5.
+    interval:
+      # 방장 보고 간격 n — 재생 중·그 밖(준비중·멈춤·버퍼링·광고)·교체 직후(fast-count번)·부하 단계의 하한.
+      playing: 5s
+      idle: 30s
+      fast: 2s
+      load: 10s
+      fast-count: 3
+    silence:
+      # 초기화·방장 교체·침묵 처리 뒤 침묵 예약까지. 방장 신호가 없는 방의 끝난 방 정리 주기를 겸한다.
+      recheck: 60s
+    load:
+      # 브리지 발행 대기열 게이지(yris.bridge.publish.queue)가 꺼짐에서 enter 이상이면 켜고, 켜짐에서 exit 이하이면 끈다.
+      enter: 1000
+      exit: 100
+    # 방장 유예 길이(방송·조회의 hostGraceMs) — 값의 출처는 접속 상태 설정 하나다.
+    host-grace: ${yris.presence.grace-period}
+    sweep:
+      interval: 1s
+      batch: 100
+    # 침묵 처리에서 예상 못 한 예외가 난 원소를 이만큼 미룬다.
+    retry-delay: 5s
+    host-changed:
+      # 방장 교체·방 끝 사건 실행기(sync-host-changed)는 스레드 하나 고정이다. 두 사건이 대기열을 함께 쓰고, 넘치면 버리고 WARN.
+      queue: 1000
+    scheduling:
+      # 테스트는 끄고 스윕을 직접 부른다(통합 테스트 설정 파일).
+      enabled: true
+
+  bridge:
+    publish:
+      # 실시간 발행 대기열. 차면 새 이벤트를 버리고, 넣은 지 max-age가 넘은 것은 보내지 않는다 — 늦은 실시간보다 빠진 실시간이 낫다.
+      queue-capacity: 10000
+      max-age: 5s
+    control:
+      # 제어 명령의 브로커 확인 대기 상한 — 넘으면 강퇴 요청이 실패로 끝나 호출자가 다시 보낸다.
+      confirm-timeout: 150ms
+    rebind:
+      # 브로커가 확인하지 않은 방 바인딩을 다시 묶는 간격.
+      retry-interval: 1s
+    # 끊긴 발행 연결을 다시 여는 간격.
+    publisher-reopen-interval: 5s
+    shutdown:
+      # 빈이 없어질 때 실시간 발행 대기열을 비우는 상한.
+      publish-drain: 1s
+    # 브로커 연결(소비·발행)의 AMQP 핸드셰이크 한도(클라이언트 기본 10초) — 소켓 읽기 대기는 이 값, 핸드셰이크 단계마다 브로커 응답
+    # 대기는 이 값의 절반이다. 단계당 3초면 응답이 몇 초 늦은 브로커에도 다시 붙고, 종료 중 남은 경로가 연결을 다시 열려 할 때 연결
+    # 팩토리 잠금을 쥐는 시간은 기본값보다 짧다.
+    handshake-timeout: 6s
+
+  usage-events:
+    # 이용 사건 줄(로거 yris.event) 켜기. 기본 꺼짐 — 웹·확장의 기록 거부 표시가 운영에 나간 뒤 서비스 환경 변수로 켜고 재배포한다.
+    # 꺼져 있어도 헤더 읽기·CORS 허용 헤더·요청 처리는 같다.
+    enabled: ${YRIS_USAGE_EVENTS_ENABLED:false}
+
+  slack-notify:
+    # 같이보기 Slack 알림(FDH-300 — 채팅·방 생성·종료·방 참여)의 Incoming Webhook URL. 값 자체가 발송 권한이라 시크릿 → 태스크 env로 온다.
+    # 비면 스위치와 관계없이 보내지 않는다(로컬·테스트 기본). 켜고 끄기는 어드민이 RDS slack_notify_config 행으로 한다.
+    webhook-url: ${YRIS_COWATCH_SLACK_WEBHOOK_URL:}
+
+  discord:
+    # 편성 → 디스코드 서버 이벤트 맞추기(FDH-404). 봇 토큰은 시크릿, 서버 ID는 태스크 env로 온다.
+    # 둘 중 하나라도 비면 맞추기 작업을 띄우지 않는다(로컬·테스트 기본). 켜고 끄기는 어드민이 RDS discord_config 행으로 한다.
+    bot-token: ${YRIS_DISCORD_BOT_TOKEN:}
+    guild-id: ${YRIS_DISCORD_GUILD_ID:}
+    # 공개방 생성 알림을 보낼 채널 ID — 봇이 그 채널에 메시지 보내기 권한을 가져야 한다. 비면 알림을 보내지 않는다.
+    # 끄는 스위치는 따로 없다 — 디스코드에서 봇의 그 채널 메시지 권한을 빼면 멈춘다(실패는 WARN 한 줄씩).
+    room-channel-id: ${YRIS_DISCORD_ROOM_CHANNEL_ID:}
+    interval: 1m
+    # 잠금 수명 — 주기와 같게 둔다. 성공한 회차는 잠금을 풀지 않아 여러 대가 떠도 클러스터 전체에서 주기마다 한 번 돈다.
+    lock-ttl: 1m
+
+  chat:
+    # 닉네임 조회·방송을 하는 채팅 전용 스레드 수. 저장 완료 뒤의 일이라 STOMP 수신 스레드와 따로 둔다.
+    executor-threads: 8
+    # 채팅 항목(채팅·입장 알림)의 보관 기간 — 저장 때 expiresAt에 실어 채팅 표 TTL이 지운다. 처리방침과 같은 90일.
+    message-retention: 90d
+    flood:
+      # Redis 설정 키가 없을 때(Redis를 새로 띄운 직후 등) 쓰는 앱 기본값 — 설정 테이블 기본 행과 같다.
+      # 운영 중 한도는 RDS chat_flood_config 행을 바꾼다(SPEC-FDH-238-flood-api §3.3).
+      default-window-ms: ${YRIS_CHAT_FLOOD_DEFAULT_WINDOW_MS} # [비공개] 운영 값 제외
+      default-max-count: ${YRIS_CHAT_FLOOD_DEFAULT_MAX_COUNT} # [비공개] 운영 값 제외
+    dynamodb:
+      # 테이블 물리명은 인프라 소관이라 주입만 받는다. endpoint는 dynamodb-local 전용 오버라이드다(비면 리전 기본).
+      # 테이블 이름 기본값은 로컬·테스트용이다 — qa·prod 문서가 기본값 없는 값으로 덮는다.
+      region: ${AWS_REGION:ap-northeast-2}
+      endpoint: ${YRIS_CHAT_DYNAMODB_ENDPOINT:}
+      table-name: ${YRIS_CHAT_DYNAMODB_TABLE:yris-chat-messages-local}
+
+  tier:
+    # 같은 IP의 티어표 세션(/v1/tier-ws) 상한 — 태스크마다 센다. 넘으면 새 연결을 too-many-connections로 거부한다.
+    # 학교·회사처럼 IP 하나를 여럿이 쓰는 곳을 막지 않게 크게 둔다 — 정상 사용은 티어표 하나에 연결 하나다.
+    max-sessions-per-ip: ${YRIS_TIER_MAX_SESSIONS_PER_IP} # [비공개] 운영 값 제외
+    # 드래그 표시 빈도 — 연결마다 메모리 토큰 버킷(초당 per-second개가 다시 차고 최대 burst개). 넘친 프레임은 알리지 않고 버린다.
+    drag:
+      burst: ${YRIS_TIER_DRAG_BURST} # [비공개] 운영 값 제외
+      per-second: ${YRIS_TIER_DRAG_PER_SECOND} # [비공개] 운영 값 제외
+    # 작품 풀(tier_item) 캐시 — 이만큼 지난 뒤 처음 읽을 때 다시 읽는다. 어드민의 작품 추가·보관·삭제가 늦어도 이만큼 뒤에 보인다.
+    pool-refresh: 30s
+    flush:
+      # Redis → RDS 반영 주기·한 회차 티어표 수. 반영 전에 Redis가 비면 이 주기만큼의 이동을 잃는다.
+      interval: 5s
+      batch: 100
+    sweep:
+      # 유휴 티어표를 Redis에서 내리는 주기(정리 잠금 수명도 이 값) · 유휴 기준 · 한 회차 티어표 수.
+      interval: 60s
+      idle-after: 30m
+      batch: 200
+    viewers:
+      # 보는 사람 수 갱신 주기 · 이만큼 갱신되지 않은 원소는 세지 않는다.
+      interval: 10s
+      stale-after: 30s
+    scheduling:
+      enabled: true
+    # 토큰 버킷 — per 동안 refill개가 다시 차고 최대 burst개. 한 사람은 방문자 버킷이 막고, IP 버킷은 방문자 번호를 바꿔 끼우는 우회만 막도록
+    # 방문자 버킷보다 훨씬 크게 둔다(IP 하나를 여럿이 쓰는 곳).
+    rate:
+      move-visitor: { burst: "${YRIS_TIER_RATE_MOVE_VISITOR_BURST}", refill: "${YRIS_TIER_RATE_MOVE_VISITOR_REFILL}", per: "${YRIS_TIER_RATE_MOVE_VISITOR_PER}" } # [비공개] 운영 값 제외
+      move-ip: { burst: "${YRIS_TIER_RATE_MOVE_IP_BURST}", refill: "${YRIS_TIER_RATE_MOVE_IP_REFILL}", per: "${YRIS_TIER_RATE_MOVE_IP_PER}" } # [비공개] 운영 값 제외
+      create-visitor: { burst: "${YRIS_TIER_RATE_CREATE_VISITOR_BURST}", refill: "${YRIS_TIER_RATE_CREATE_VISITOR_REFILL}", per: "${YRIS_TIER_RATE_CREATE_VISITOR_PER}" } # [비공개] 운영 값 제외
+      create-ip: { burst: "${YRIS_TIER_RATE_CREATE_IP_BURST}", refill: "${YRIS_TIER_RATE_CREATE_IP_REFILL}", per: "${YRIS_TIER_RATE_CREATE_IP_PER}" } # [비공개] 운영 값 제외
+      comment-visitor: { burst: "${YRIS_TIER_RATE_COMMENT_VISITOR_BURST}", refill: "${YRIS_TIER_RATE_COMMENT_VISITOR_REFILL}", per: "${YRIS_TIER_RATE_COMMENT_VISITOR_PER}" } # [비공개] 운영 값 제외
+      comment-ip: { burst: "${YRIS_TIER_RATE_COMMENT_IP_BURST}", refill: "${YRIS_TIER_RATE_COMMENT_IP_REFILL}", per: "${YRIS_TIER_RATE_COMMENT_IP_PER}" } # [비공개] 운영 값 제외
+      like-visitor: { burst: "${YRIS_TIER_RATE_LIKE_VISITOR_BURST}", refill: "${YRIS_TIER_RATE_LIKE_VISITOR_REFILL}", per: "${YRIS_TIER_RATE_LIKE_VISITOR_PER}" } # [비공개] 운영 값 제외
+      delete-attempt: { burst: "${YRIS_TIER_RATE_DELETE_ATTEMPT_BURST}", refill: "${YRIS_TIER_RATE_DELETE_ATTEMPT_REFILL}", per: "${YRIS_TIER_RATE_DELETE_ATTEMPT_PER}" } # [비공개] 운영 값 제외
+      report: { burst: "${YRIS_TIER_RATE_REPORT_BURST}", refill: "${YRIS_TIER_RATE_REPORT_REFILL}", per: "${YRIS_TIER_RATE_REPORT_PER}" } # [비공개] 운영 값 제외
+      chat-visitor: { burst: "${YRIS_TIER_RATE_CHAT_VISITOR_BURST}", refill: "${YRIS_TIER_RATE_CHAT_VISITOR_REFILL}", per: "${YRIS_TIER_RATE_CHAT_VISITOR_PER}" } # [비공개] 운영 값 제외
+      chat-ip: { burst: "${YRIS_TIER_RATE_CHAT_IP_BURST}", refill: "${YRIS_TIER_RATE_CHAT_IP_REFILL}", per: "${YRIS_TIER_RATE_CHAT_IP_PER}" } # [비공개] 운영 값 제외
+    chat:
+      # 채팅은 지난 대화를 보여 주지 않는다 — 메시지는 신고 때 원문을 맞춰 보려고 이만큼만 Redis에 둔다.
+      retention: 24h
+
+---
+# 클라우드 프로파일 (qa·prod 공용) — ECS 태스크 정의가 주입하는 환경변수로 배선.
+# 계약(yris-infra environments/*): SPRING_PROFILES_ACTIVE, DB_HOST, DB_PORT,
+# REDIS_HOST, REDIS_PORT, YRIS_CHAT_DYNAMODB_TABLE, YRIS_ASSET_BASE_URL, YRIS_CORE_INTERNAL_BASE_URL,
+# RABBITMQ_ADDRESSES(amqps://…:5671 — 주소의 스킴이 TLS를 켠다), RABBITMQ_VIRTUAL_HOST 주입,
+# DB_USERNAME·DB_PASSWORD(<redacted>)·YRIS_AUTH_ACCESS_SIGNING_SECRET(<redacted>)·
+# RABBITMQ_USERNAME·RABBITMQ_PASSWORD(<redacted>)는 Secrets Manager에서 키 분리 주입. 기본값을 두지 않는다 — 주입 누락은 기동 실패로 즉시 드러나야 한다.
+# 논리 DB 이름은 앱이 붙인다.
+spring:
+  config:
+    activate:
+      on-profile: "qa | prod"
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/yris_cowatch
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+  rabbitmq:
+    addresses: ${RABBITMQ_ADDRESSES}
+    virtual-host: ${RABBITMQ_VIRTUAL_HOST}
+    username: ${RABBITMQ_USERNAME}
+    password: ${RABBITMQ_PASSWORD}
+
+yris:
+  auth:
+    token:
+      access-signing-secret: ${YRIS_AUTH_ACCESS_SIGNING_SECRET}
+  cors:
+    # 운영 웹 오리진과 같이보기 확장(스토어 ID, FDH-17 — 계약 1-5). 오리진은 시크릿이 아니라 배포 토폴로지 계약이라
+    # 리터럴로 둔다.
+    allowed-origins: https://yris.live,chrome-extension://bfeeeonfknhgbggnaimejilgfcbengpn
+  realtime:
+    # 확장 origin 둘(확장 ID 전달 뒤 배포 작업이 준다). 비면 브라우저 Origin은 모두 거부되고 Origin 없는 클라이언트만 붙는다.
+    allowed-origins: ${YRIS_REALTIME_ALLOWED_ORIGINS:}
+  asset:
+    base-url: ${YRIS_ASSET_BASE_URL}
+  web-page:
+    base-url: https://yris.live
+  core:
+    # 빠진 채 뜨면 닉네임이 조용히 전부 null이 된다 — 기본값 없이 기동 실패로 드러낸다.
+    internal-base-url: ${YRIS_CORE_INTERNAL_BASE_URL}
+  chat:
+    dynamodb:
+      table-name: ${YRIS_CHAT_DYNAMODB_TABLE}
+  metrics:
+    statsd-tags:
+      # 사이드카의 통합 서비스 태그(cowatch-api 트레이스·컨테이너 지표와 같은 service·env)를 이 지표에도 싣는다.
+      # 값은 ECS 모듈이 Datadog을 켤 때 넣는 DD_SERVICE·DD_ENV다. 끈 환경에서도 기동해야 하므로 서비스 이름과
+      # 활성 프로파일로 받친다.
+      service: ${DD_SERVICE:cowatch-api}
+      env: ${DD_ENV:${spring.profiles.active}}
+      # JVM마다 다른 값. Fargate 지표엔 host가 없어, 태스크 둘이 같은 이름·태그로 보낸 게이지는 Datadog에서 한쪽이 다른
+      # 쪽을 덮는다 — 대시보드·모니터는 이 태그를 접어(max 등) 본다.
+      instance_id: ${random.uuid}
+
+server:
+  # 컨테이너 포트 — ALB 대상 그룹이 이 포트로 보낸다.
+  port: 8080
+
+# 커넥션 풀 지표를 태스크의 Datadog Agent 사이드카(localhost:8125)로 보낸다. 태그는 management.metrics.tags가 아니라
+# yris.metrics.statsd-tags에 둔다 — 앞의 것은 CloudWatch 연결 수 게이지의 차원까지 바꿔 오토스케일을 끊는다.
+management:
+  statsd:
+    metrics:
+      export:
+        enabled: true

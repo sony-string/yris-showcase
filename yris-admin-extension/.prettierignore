@@ -1,0 +1,7 @@
+dist
+dist-dev
+release
+coverage
+node_modules
+package-lock.json
+.claude

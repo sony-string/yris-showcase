@@ -1,0 +1,434 @@
+# 파이프라인 잡 설정 — 활성 프로파일 예시(config/pipeline.toml로 복사해 운영값 채움).
+#
+# 잡 시작 시 활성 프로파일을 로드해 pipeline_job에 스냅샷 기록한다(감사).
+# 코드 기본값 금지: 활성 프로파일 부재/필수 배정 결손이면 잡을 명시 거부한다(케이스 21).
+# 활성 프로파일 이름은 주입(YRIS_PIPELINE_PROFILE / --profile)받되, 내용은 전부 명시돼야 한다.
+
+[profiles.default.models]
+# 용도별 모델 배정. 4종 전부 필수 — 하나라도 비면 거부.
+# 세부 모델 값은 구현 초기 Eval 실측으로 확정(🔴 — 모델 배정 결정의 하위). 아래는 PoC 잠정값.
+generation      = "claude-haiku-5-5"        # 추출·요약·번역(경량 고속 티어 — 2026-10-09 Gemini에서 이관)
+scoring         = "gpt-6.1-terra"           # 채점·검증(상위 추론 티어 — 생성과 분리)
+subtitle_derive = "gpt-6.1-terra"           # 자막 derive(재현율 검증 통과 모델만 — 경량 금지)
+embedding       = "text-embedding-3-large"  # 임베딩(3072) — 아래 유사도 임계가 이 공간 실측값이다
+# 자막 줄거리(선택 — 자막 사용 작품만 콜이 나간다. 그런 작품의 조립은 두 배정과 [subtitle_synopsis]
+# 절을 요구한다). 기존 자막 derive 칸은 건드리지 않는다 — 같은 칸을 바꾸면 다른 자막 단계까지 바뀐다.
+subtitle_synopsis = "gpt-6.1-sol"           # 자막 줄거리·재작성 — A/B 14케이스 28산출 틀린 문장 0·최저 8점
+subtitle_verify   = "claude-haiku-5-5"      # 문장 독립 검증 — 줄거리(OpenAI)와 회사 분리
+# 거절 대체(선택) — 만드는 모델이 안전 분류기 거절로 답을 안 내면 그 콜만 이 모델로 한 번 더 보낸다.
+# 채점 모델과 같을 수 없고 provider는 만드는 모델과 같아야 한다. 빼면 거절이 곧 실패다(종전 동작).
+generation_refusal_fallback = "claude-sonnet-5"
+
+[profiles.default.providers]
+# 용도별 provider 배정. 모델 표와 **같은 4종**이 전부 필요하다 — 모델 이름으로 추측하지 않는다.
+# 요청 방언·인증·사고 강도 표현이 provider마다 달라서, 이름 규칙으로 고르면 모델을 새로 넣는 날
+# 조용히 틀리고 틀리는 방향이 「다른 provider의 방언으로 요청」이다.
+generation      = "anthropic"
+scoring         = "openai"
+subtitle_derive = "openai"
+embedding       = "openai"   # 임계(0.34/0.51)가 OpenAI 공간 실측 — 같은 공간
+subtitle_synopsis = "openai"
+subtitle_verify   = "anthropic"
+generation_refusal_fallback = "anthropic"
+
+[profiles.default.llm]
+# 실 LLM 클라이언트 운영 파라미터(코드 기본값 금지). 값은 🔴 운영 튜닝.
+# `call_budget`은 **런 단위** 청구 호출 상한(생성·structured·임베딩 합산, 재시도 포함)이다 —
+# 초과 시 잡을 명시 실패시킨다(조용한 과금 금지). 재시도는 429/503에만 건다.
+call_budget        = 2000     # 런 1회가 태울 수 있는 총 호출 수
+call_budget_per_episode = 550    # 회차당 가산분. 실측(진격의 거인 25화 온보딩 완주) 9,227콜 =
+                             # 회차당 약 370콜인데, 심판 재수리 라운드가 늘면 그만큼 더 든다.
+                             # 1.5배 여유를 얹은 값이다 — 25화면 3000+13750=16,750콜.
+                             # 범위 미지정·열린 끝 발주는 기본값으로 시작하고, collect가 실효
+                             # 회차 수를 확정하는 순간 같은 산식으로 상한이 상향된다(단조).
+timeout_seconds    = 240.0   # 단일 호출 응답 대기 상한. 실측 p99가 106초·최대 121.7초라 종전
+                             # 120초는 **정상 응답을 자르고 있었다**(타임아웃 15건이 전부 상한에
+                             # 딱 붙어 끊겼다). 상한을 늘리면 진짜 hang을 더 오래 기다리는 비용이
+                             # 붙지만, 잘린 응답은 재호출로 같은 값을 다시 사는 쪽이라 더 비싸다.
+max_retries        = 2        # 429/503 재시도 상한(멱등 재요청)
+retry_base_seconds = 1.0      # 지수 백오프 기준(base × 2^attempt)
+max_output_tokens  = 16000    # 응답 길이 상한(토큰, 사고 포함 — Anthropic 필수 요청 값)
+min_interval_seconds  = 0.6      # 호출 간 최소 간격 — 워커 4개 × 0.6초 ≈ 분당 400콜 상한.
+                             # 실측: 제한이 없어 429가 78건 났고(수리 라운드가 늘자 46 → 78),
+                             # 그 압박이 서버 지연으로 돌아와 단일 요청이 상한까지 매달렸다.
+
+[profiles.default.llm.timeout_seconds_by_purpose]
+# 용도별 응답 대기 상한(초) — 용도 접두로 잡는다(가장 긴 접두가 이긴다). 없는 용도는 timeout_seconds.
+# 실측(진격거 38~94, gemini-3.5-flash): 번역 p90 15초·추출 p90 23초·글로서리 p90 18초·요약 p90 30초인데
+# 상한 150초에서 서버가 멈춘 요청 961건이 각각 150초를 다 기다렸다. 상한은 p90의 3~4배로 둔다 —
+# 정상 응답은 안 끊고, 멈춘 요청은 재시도 사다리 한 벌이 15분에서 5분 안쪽으로 준다.
+"materialize:localize" = 60
+"materialize:repair-localize" = 60
+"materialize:ability-compress" = 60
+"extract" = 75
+"glossary" = 45
+"summary" = 90
+
+[profiles.default.llm.thinking]
+# 용도별 **사고 강도**. `default`는 표에 없는 용도의 값이다.
+#
+# 값이 두 형태인 이유: provider가 세대별로 다른 파라미터를 쓴다. 경량 티어는 토큰 상한(정수,
+# 0 = 완전히 끔)을 받고 상위 추론 티어는 등급(low·medium·high)을 받는다. **경량의 0과 상위의
+# low는 같은 강도가 아니다.**
+#
+# 배정 근거는 별도 실측이다(주술회전 1~5화 사고 sweep):
+#   · 구조화 추출은 사고를 늘려도 더 잘 뽑지 않았다 — 0에서 사건 61건·잡음 0이었고, 512·2048로
+#     올리자 오히려 43·45건으로 줄었다. 모델 자율(dynamic)은 90초에 기준 이탈 19건으로 가장 나빴다.
+#   · 판정은 갈린다 — 명백한 오류는 경량·상위 모두 F1 1.00이지만, 미묘한 숫자 날조가 섞인
+#     borderline에서 상위-low가 1.00, 경량-0이 0.91이었다(경량이 한 건을 놓쳤다).
+# 그래서 **만드는 일은 사고 없이, 맞다·틀리다를 가르는 좁은 구간만 상위 티어 low**로 둔다.
+default                     = 0
+
+# ── 판정 계열(상위 추론 티어 — 등급) ───────────────────────────────
+"subtitle:score"            = "low"    # 날조·미스스탬프 판정
+"subtitle:score-recheck"    = "low"    # 자막 원천 회차 환각 지목 재확인(줄거리 문장 뒷받침 여부)
+"subtitle:derive"           = "low"    # 자막 → 회차 사실 구조화. 별도 실측은 이 자리를 경량 티어로
+                                       # 내려도 된다고 보지만(경량 0이 상위보다 빠르고 산출도 많았다)
+                                       # 이 레포에는 「재현율 검증 통과 모델만」이라는 제약이 서 있어
+                                       # 모델 하향은 우리 실측 뒤로 미룬다. 강도만 먼저 명시한다.
+"materialize:semantic"      = "low"    # 결정적 게이트의 보조 판정
+"harness:judge"             = "low"    # 블록 품질 pass/revise
+"enrich:score"              = "low"    # 보강 후보 수용 판단
+"enrich:structure"          = "low"    # 후보 생성 — 산출이 실제 delta로 승격될 수 있다
+"glossary:judge"            = "low"    # 인물 택1
+"materialize:repair-localize" = "low"
+"enrich:restructure" = "low"
+"materialize:localize" = "low"
+"materialize:repair-rewrite" = "low"  # 수리 재번역(지적 노트 실린 콜만 — 티어 승급)
+
+# ── 자막 줄거리(자막 사용 작품의 자막 원천 회차만) ─────────────────
+# 줄거리·재작성은 OpenAI 상위 모델(등급), 문장 검증은 다른 회사 경량 모델(등급 = thinkingLevel)로 간다.
+# A/B 실측: 줄거리 low와 medium의 품질 차는 잡음 수준(8.75 대 8.88)인데 low가 13% 싸고 19초 빨랐다.
+# 다시 쓰는 자리는 첫 산출과 같은 강도로 둔다. 검증 medium은 실제 오류 78개 세트 적발 74%·오경보
+# 3.2%로 고른 값이다. 자막 사용이 꺼진 작품에서는 세 콜 모두 나가지 않는다.
+"subtitle:synopsis"         = "low"
+"subtitle:synopsis-rewrite" = "low"
+"subtitle:synopsis-verify"  = "medium"
+"extract" = "medium"
+
+# ── 만드는 계열(경량 티어 — 사고 끔) ────────────────────────────────
+# 전부 `default = 0`이 먹으므로 재선언하지 않는다. 추출·번역·음차·용어 번역·요약·압축이 여기 든다.
+
+[profiles.default.runner]
+# 러너 유닛 병렬 워커 수 — LLM-bound 노드(추출·채점·물질화)의 단위 디스패치 폭. 나머지 노드는
+# 순차 그대로다. 값 1 = 전 노드 순차(병렬화 이전 거동). 상한은 모델 쿼터·PG 세션 수가 정한다:
+# 이 홀더가 여는 세션은 워커 수 + 1(메인)이고 잡 스토어도 같은 축으로 하나씩 더 연다.
+unit_workers = 6
+
+[profiles.default.thresholds]
+# 운영 임계 — 위치·주입 채널은 이 SPEC, 값은 운영 튜닝(🔴). 아래는 초기 보수값.
+stale_seconds      = 3600      # stale 무갱신 임계(최장 단일 단위 실행 시간보다 크게 — 오판 방지)
+enrich_threshold_t = 0.85      # enrich 자동 promote 임계 T(동형 채널)
+# Eval 러너 judge 재호출 K(모델·T와 동일 config 활성 프로파일 채널,
+# 코드 기본값 금지). judge 호출 실패 시 K회 재호출(최초 1 + 재호출 K = 총 K+1회) 후 error 판정.
+# load_active_profile은 이 키를 무시하고(JobConfigSnapshot 미노출), Eval 러너가 읽는다.
+judge_retries      = 2
+
+[profiles.default.thresholds.isolation_transition_ratio]
+# 격리-진행형 단계별 전환 임계(격리율 > 값 → 차단 전환). default 필수, 노드별 오버라이드 선택.
+default         = 0.2
+subtitle_derive = 0.3          # ②′ 실행 실패 격리율(모수 = 생성 구간 회차만·버퍼 제외)
+process         = 0.2          # ④ 가공 격리율 전환(임베딩/요약 격리 백스톱)
+# ⑤′ 번역(translate)은 오버라이드 없이 default를 따른다 — 번역 실패·원천 부재 격리는 뷰
+# 단위라 기준을 물질화와 갈라 둘 근거가 없다(압축 카드는 원어 조립 안 조건부 단계로 복귀 —
+# compact 노드·임계 소멸).
+
+[profiles.default.process]
+# process(④ 가공) 운영 파라미터. 값 전부 🔴 운영 튜닝 — 아래는 초기 보수값.
+# 위치·주입 채널은 이 SPEC이 강제하고 값은 config가 공급한다(코드 기본값 금지).
+embedding_dimension           = 3072    # 임베딩 차원(gemini-embedding-001, 벡터 인덱스 차원 교차 확인)
+embedding_char_cap            = 2000    # 청크 문자 상한(임베딩 모델 입력 상한 대리 — 초과분만 분할)
+ko_name_coverage_threshold    = 0.7     # KO 이름 커버리지 종료 조건 임계(④ 종료, 값 🔴)
+person_deterministic_stage_threshold = 0.5  # 인물 결정적 단계(정확 키+퍼지) 승급률 경보 임계(비차단, 값 🔴)
+# 관련도 선택 파라미터(k·유사도 임계·최근 창)는 이 섹션에 두지 않는다 — 블록요약 compaction은
+# 물질화 뷰 선택을 동일 호출로 재현하는 것이 계약이라 값 원천이 하나여야 한다. 정본은 아래
+# [profiles.<p>.materialize] 섹션이고, 구동 주체인 물질화가 그 값을 그대로 주입한다.
+recap_window_k                = 12      # recap 고정 창 K화(아크 경계 없을 때 기본)
+rollup_interval_k             = 12      # season-summary map-reduce 재통합 주기 K화(예시값)
+sweep_min_episodes            = 2       # 용어 스윕 다중 회차 필터(오탐 감쇠, 값 🔴)
+sweep_min_frequency           = 2       # 용어 스윕 빈도 필터(오탐 감쇠, 값 🔴)
+# 시즌 요약 길이 상한(03 summaryDescription). 프롬프트 문면에 이 값이 렌더되고, 산출은
+# 결정적 검증으로 다시 확인한다(프롬프트 약속만으로 두지 않는다). 초과 = 재호출 K회 → 격리.
+season_summary_max_sentences  = 3       # 시즌 요약 최대 문장 수(값 🔴)
+season_summary_max_chars      = 600     # 시즌 요약 최대 문자 수(값 🔴)
+season_summary_retry_k        = 2       # 길이 위반 재호출 횟수(0 = 재시도 없이 격리)
+topic_collision_threshold     = 0.51    # 주제 키 근접 중복 관측선(계측 전용 — 차단·수정 없음).
+                                        # 관련도 임계와 같은 이유로 모델 공간마다 다시 잰다(구글 시절 값 0.70).
+                                        # 이 값을 안 옮기면 계측이 소등된다 — 실측 live7 39쌍·live8 19쌍인데
+                                        # live9(OpenAI)가 2쌍이다. 척도가 갈린 것이지 갈림이 준 것이 아니다.
+cast_match_ratio_min = 0.5     # 출연 대조율 fail-safe 임계(글로서리 인물 등재 게이트, 값 🔴)
+
+[profiles.default.song_link]
+# 삽입곡 외부 링크(FR-19). 위치·주입 채널은 SPEC이 강제하고 값은 config가 공급한다
+# (코드 기본값 금지 — 결손 시 잡 명시 거부). **가중치 9축은 전부 🔴** — Phase B 실 API 응답 세트로
+# 캘리브레이션한 뒤 확정한다(아래는 순위 방향만 맞춘 초기 보수값이지 실측값이 아니다).
+youtube_search_call_budget = 100   # search 쿼터 버킷 — **런당** 예산(참고 축: API 일 10,000유닛 ÷ 콜당 100유닛 = 일 100콜. 일 축 초과분은 403 이월로 흡수)
+search_result_limit        = 5     # 곡당 검색 응답 요청 개수(점수 계산 모수)
+candidate_limit            = 3     # `song_link`에 영속할 상위 후보 수(검수 큐 유입량)
+youtube_reverify_days      = 21    # YouTube 재검증 임계 — **상한 30일**(약관, 로더가 강제)
+spotify_reverify_days      = 30    # Spotify 재검증 임계(동일 설정 축 — 초기 보수값)
+search_failure_limit       = 3     # 후보 0 재검색 실패 상한(초과 = 수기 대기 전환·자동 재검색 정지)
+search_backoff_days        = 7     # 재검색 백오프 기준일(지수 — base × 2^(실패-1), 값 🔴)
+weight_exact_match         = 3.0   # 곡명 정규화 완전일치 가점
+weight_title_contains      = 1.0   # 곡명 부분 포함 가점(완전일치 미달 시)
+weight_artist_match        = 1.5   # 아티스트 표기 일치 가점
+weight_negative_token      = 2.0   # cover/remix/live/karaoke/instrumental/TV size류 감점(적중당)
+weight_isrc_match          = 2.0   # ISRC 대조 가점(Spotify — 기준 ISRC 있을 때만)
+weight_album_title_match   = 1.0   # 앨범명-작품 타이틀 포함 가점(Spotify)
+weight_music_category      = 1.0   # 음악 카테고리 가점(YouTube — videos.list 보강 신호)
+weight_licensed_content    = 1.0   # licensedContent 가점(YouTube — videos.list 보강 신호)
+weight_topic_channel       = 1.0   # topic 채널 가점(YouTube)
+
+[profiles.default.materialize]
+compaction_semantic_threshold = 0.75   # 07 세계관 의미 클러스터 임계(완전연결 코사인, 값 🔴)
+compaction_semantic_max_group = 4      # 07 클러스터 크기 상한(대량 눌림 방지, 값 🔴)
+compaction_semantic_max_chars = 1000   # 07 클러스터 글자 예산(카드 한 장이 접는 항목 텍스트 합계 — 실측 1,200자대에서 상한 초과 잔존, 값 🔴)
+compaction_card_max_chars = 600        # 압축 카드 description 길이 상한(초과 시 재호출 1회 후 폐기→raw, 값 🔴)
+compaction_card_target_chars = 480
+compaction_semantic_card_max_chars = 850  # 세계관·단서 카드 판정 상한(묶음 원문 1,000자 → 첫 시도 최대 782자 실측). 카드 버전 밖이라 바꿔도 재생성 없음 — 낮춰도 저장된 긴 카드는 유지, 올려도 폐기 한도에 이른 뷰는 재시도 안 됨
+compaction_timeline_card_max_chars = 850  # 타임라인 카드 판정 상한(자막 기반 회차는 한 회차 카드가 600자를 넘기 쉽다 — 괴수 8호·츠가이 실측, 750자에서도 성공 카드가 745자까지 차고 4뷰가 넘었다). 생성 목표 480은 그대로, 카드 버전 밖이라 바꿔도 재생성 없음
+# 물질화 운영 파라미터(위치·주입 채널은 SPEC, 값은 🔴 운영 튜닝). 초기 보수값.
+# 코드 기본값 금지: 결손 시 잡 명시 거부(JobRejected). 값 자체는 운영 데이터로 확정.
+relevance_k                     = 8      # 관련도 delta 단위 선택 상한(**02 관계도·10 능력표 전용** — 항목 = delta인 블록)
+relevance_similarity_threshold  = 0.34   # 관련도 임베딩 유사도 임계(0~1). **모델 공간마다 다시 재야 한다**
+                                        # — text-embedding-3-large 실측 쌍별 분포 중앙 0.459·표준편차 0.174
+                                        # (구글 gemini-embedding-001은 중앙 0.673·편차 0.099였고 그때 값이 0.6이다).
+                                        # 같은 자로 옮긴 값이 0.34다 — 통과 비율 정합 0.344·평균편차 정합 0.331.
+                                        # 0.6을 그대로 두면 통과가 75.9%에서 19.8%로 떨어져 과거 회차 항목이
+                                        # 뷰에서 사라진다(실측: 능력표 3화 「식신」 0.510, 세계관 메모 「특급 주물」 0.444).
+relevance_recent_window         = 2      # 관련도 최근 창 회차 수(경계 인접 w화 고정 — 실측 밀도 회차당 2~3건 기준 k의 약 2/3)
+# ── 뷰 노출 상한 체계 — 값 전부 🔴 운영 튜닝. 코드 기본값 없음(결손 = 잡 거부).
+# 프로즈 3블록(04 단서·05 타임라인·07 세계관)은 **항목(카드) 단위**로 상한을 건다: delta 하나가 항목
+# 여럿을 실어 delta 상한이 노출량을 못 정하기 때문이다(실측: 단서 delta 5건 → 카드 9장).
+relevance_item_cap              = 12     # 프로즈 항목 선택 상한 = 압축 실패 시 raw 폴백 상한
+# 노출량 배분의 **회차 축**. 항목 예산만으로는 그 예산을 어느 회차가 쓰는지가 안 정해져, 최신 회차의
+# delta 밀도가 높으면 그 회차 하나가 전량을 먹고 이전 회차가 전멸한다(실측: 경계 3에서 3화 12건이
+# 예산 12를 소진 → 1·2화 0건). 회차당 상한으로 라운드로빈 배분하고, 남는 예산은 현재 회차가 되찾는다.
+relevance_episode_item_cap      = 2      # 회차당 항목 상한(라운드로빈 — 회차 커버리지 보장)
+# 창 고정분이 못 쓰는 예약 슬롯 = 「이번 회차와 관련된 이전 회차」 몫. 예약이 없으면 창이 예산을 다 쓴
+# 경계에서 유사도 단계가 아예 실행되지 않는다. 값 = 관련 이전 회차 2개 × 회차당 2항목.
+relevance_similarity_reserve    = 4      # 유사도(관련 이전 회차) 예약 슬롯
+timeline_window_episodes        = 4      # 타임라인이 싣는 회차 창(경계 포함 최근 K화)
+                                        # — 50화 뷰면 47~50화. 누적 전량을 관련도로 고르면
+                                        # 경계마다 실리는 회차가 갈린다(실측: 경계 3에서
+                                        # 2·3화가 사라지고 1화만 남았다).
+# 한 fold 키에 누적할 강화 delta 수 상한. 추출이 증분만 내므로 fold가 키별로 서술을 잇는데, 긴
+# 시리즈에서 인기 있는 키(「악마의 열매」류)는 강화가 수십 번 쌓여 카드 하나가 한없이 길어진다.
+# 나머지 상한이 전부 항목 **개수** 기준이라 항목 **안쪽**을 묶는 축은 이것뿐이다. 도입 delta는 상한
+# 밖이다 — 잘려야 할 것은 언제나 오래된 강화지 「그게 무엇인가」를 쓴 첫 문장이 아니다.
+strengthen_merge_cap            = 4      # 키당 누적 강화 수(도입분 별도 — 카드는 최대 5단락)
+compaction_min_items            = 6      # 이 수 이상이면 압축 카드가 raw 항목 배열을 **대체**
+ability_description_max_chars = 400  # 능력 설명 길이 임계 — 초과 시 원어 조립이 핵심 위주 압축
+compaction_max_cards            = 5      # 압축 카드 총 상한(회차 수가 이를 넘으면 회차 경계가 이긴다)
+compaction_cards_per_episode    = 2      # 회차당 압축 카드 상한(카드 좌표 ↔ 실제 회차 1:1)
+# 구조화 블록 상한(LLM 무관여 — 결정적 절단).
+battle_recent_limit             = 3      # 08 전투 카드 최신 N건
+battle_open_window_episodes    = 4      # 08 전투 자동 종료·최근 사건 목록 창(마지막 교전 뒤 이 회차 수 무언급 = 종료, 값 🔴)
+ability_row_limit               = 12     # 10 능력표 행 상한(최신 우선 — 행은 능력×사용자라 delta 상한이 행 수를 못 정한다)
+deduction_column_total          = 12     # 09 추론보드 4열 합계 항목 상한(열 간 균등 라운드로빈)
+relation_node_target            = 14     # 02 관계도 노드 **목표**(최근 창 인물 + 1-hop — hard cap 아님) — 관련도 선택 뒤 1-hop 대상 인물을 이 수까지 보충, 초과 시 창 인물은 안 자름
+music_release_limit             = 20     # 06 삽입곡 상한 M(그 회차 방영 범위 곡 · OP → ED 순 절단, 값 🔴)
+k_view                          = 2      # 뷰층 하네스 재수리 상한(기본 보수)
+semantic_clean_sample_rate      = 0.1    # semantic clean 뷰 표본 비율(신호 뷰는 전수)
+# 의미 누수 자문(비차단 — 게시를 막지 않는다) 실행 여부. **표본 비율 0과 다른 축**이다: 비율 0이어도
+# 신호 뷰는 전수 자문이라, 자문을 통째로 끄려면 이 키를 false로 둔다. 상위 추론 티어 콜이 뷰당 1회
+# 붙는 축이므로 온보딩 대량 잡에서 끄고 돌릴 수 있어야 한다(코드 기본값 금지).
+semantic_enabled                = true
+cast_match_ratio_min = 0.5    # 출연 대조율 fail-safe 임계(미만이면 표출 게이트 비활성, 값 🔴)
+
+[profiles.default.materialize.relevance_similarity_threshold_by_block]
+# 블록별 유사도 임계(없는 블록은 위 공용값). 실측 근거: 진격의 거인 프로드 임베딩(text-embedding-3-large).
+"clue-board" = 0.50   # 37화 기준 이번 흐름 항목 0.52~0.62 유지, 무관 항목(20화 「숲속 엘빈」 0.45·우트가르드 글자 0.48) 탈락
+"world-memo" = 0.40   # 설정 사실은 사건 앵커와 덜 닮는다(37화 최대 0.59) — 크게 올리면 창 밖 항목이 거의 사라진다
+
+[profiles.default.subtitle]
+# 자막 트랙 운영 임계. 값 자체는 🔴 운영 튜닝 —
+# 이 슬라이스는 위치·주입 채널만 강제하고 값은 config가 공급한다(코드 기본값 금지). 아래는 초기 보수값.
+# 산출량 참고 신호 기준 = 그라운딩 사실 수 / 자막 대사 줄 수. 미만이면 「모델이 덜 뽑았을 가능성」
+# 배지만 남긴다(차단·강등 아님). 초기값은 종전 절대 하한 5를 통상 회차 대사량(300줄 안팎)으로 나눈
+# 자리다 — 실검증 분포로 캘리브레이션 대상(🔴).
+recall_signal_ratio = 0.02
+derive_retry_k  = 2            # 전체 실패(파싱 깨짐·호출 실패) 시 결정적 재호출 K
+derive_recall_retry_k = 0      # 산출량 미달 시 재현율 강화 재호출(0 = 끔 — 파싱 실패 K와 별개)
+buffer_k        = 2            # 구간 생성 버퍼 회차 수(검역 미래 증거)
+enrich_repair_k = 2            # enrich 수리 루프(확정값 — 튜닝 아님)
+enrich_retry_k  = 2            # 보강 구조화 생성 실패(앵커 부재·파싱 깨짐) 시 결정적 재호출 K
+# 보강 후보 반려율 경보선(관측 전용 — 차단·강등 아님). 넘으면 실행당 한 번 경보 + 판정 detail 표식.
+# 보강 레인이 통째로 무산출이 돼도 아무 신호가 없던 자리라 켜 둔다(🔴 실측 분포로 조정).
+enrich_reject_alert_ratio = 0.5
+
+# ── SC-1 온보딩 자동화 잠금 프로파일(단계적 개방 ①) ──────────────────────────
+# enrich_threshold_t = 1.0 = 통과 불가 상한 → 자동 promote 0(전 후보 사람 큐·비차단)으로 판정 라벨
+# 수확. 절차: ① SC-1(주술회전) 온보딩 = 이 프로파일(잠금) → ② 라벨로 정밀도 실측·보수적 1차 T 설정
+# → ③ 나머지 2작품에 그 T로 제한적 자동화 + 자동 promote분 샘플링 감사 → ④ 라벨 누적으로 T 재조정.
+# 운영 튜닝된 최종 T는 계속 🔴(의도적 운영 보류).
+score_future_evidence_cap = 40 # 검역 채점 미래 자막 주입 상한(선별은 delta 엔티티 언급 우선, 값 🔴)
+[profiles.sc1_onboarding_lock.models]
+generation      = "claude-haiku-5-5"
+scoring         = "gpt-6.1-terra"
+subtitle_derive = "gpt-6.1-terra"
+embedding       = "text-embedding-3-large"
+subtitle_synopsis = "gpt-6.1-sol"
+subtitle_verify = "claude-haiku-5-5"
+generation_refusal_fallback = "claude-sonnet-5"
+
+[profiles.sc1_onboarding_lock.providers]
+generation      = "anthropic"
+scoring         = "openai"
+subtitle_derive = "openai"
+embedding       = "openai"   # 임계(0.34/0.51)가 OpenAI 공간 실측 — 같은 공간
+subtitle_synopsis = "openai"
+subtitle_verify = "anthropic"
+generation_refusal_fallback = "anthropic"
+
+[profiles.sc1_onboarding_lock.runner]
+unit_workers = 6
+
+[profiles.sc1_onboarding_lock.thresholds]
+stale_seconds      = 3600
+enrich_threshold_t = 1.0       # 자동화 잠금(통과 불가 상한 → 자동 promote 0, 코드 단락 T≥1.0)
+
+[profiles.sc1_onboarding_lock.thresholds.isolation_transition_ratio]
+default         = 0.2
+subtitle_derive = 0.3
+
+[profiles.sc1_onboarding_lock.subtitle]
+recall_signal_ratio = 0.02
+derive_retry_k  = 2
+derive_recall_retry_k = 0
+buffer_k        = 2
+enrich_repair_k = 2
+enrich_retry_k  = 2
+enrich_reject_alert_ratio = 0.5
+
+[profiles.default.subtitle_synopsis]
+# 자막 줄거리 운영 값(자막 사용 작품의 자막 원천 회차만). 절이 있으면 키 전량을 명시해야 한다.
+rewrite_rounds         = 2      # 결함 문장 재작성 라운드 상한 — 한도 뒤 남은 결함 문장은 버린다(가리지 않는다)
+min_sentences          = 5      # 남은 문장이 이보다 적으면 그 회차를 격리한다
+drop_signal_ratio      = 0.3    # 버린 문장 비율이 이를 넘으면 통과시키되 검수 신호를 남긴다
+max_attempts_per_input = 2      # 같은 입력 해시로 실패한 시도 상한 — 넘으면 콜 없이 격리
+call_retry_k           = 2      # 줄거리·검증 콜 파싱·전송 실패 재호출 횟수
+context_rows           = 2      # 검증기에 보일 인용 줄 앞뒤 렌더 줄 수(A/B 검증기 측정과 같은 창)
+
+[profiles.default.gates]
+# 미래 암시 어휘(안전 축 forward-vocab) — 중앙 union이 소비. 값은 운영 자산(빈 배열 = 미배선).
+forward_vocab = []
+
+[profiles.sc1_onboarding_lock.subtitle_synopsis]
+rewrite_rounds = 2
+min_sentences = 5
+drop_signal_ratio = 0.3
+max_attempts_per_input = 2
+call_retry_k = 2
+context_rows = 2
+
+[profiles.sc1_onboarding_lock.gates]
+# default와 같은 규율 — 실주행 프로파일도 「어떤 어휘로 돌았는가」를 명시한다(결손 완충에 기대지 않는다).
+forward_vocab = []
+
+# ── SC-1 잠금 프로파일 결손 절 보충(default 복사) — 프로덕션 로더는 프로파일 전 절을
+# 요구한다(결손 = 조립 거부). 잠금의 의미 축은 thresholds.enrich_threshold_t = 1.0 하나다.
+
+[profiles.sc1_onboarding_lock.llm]
+call_budget = 2000
+call_budget_per_episode = 550   # default와 같은 가산분 — 없으면 로더가 프로파일을 거부한다
+timeout_seconds = 240.0
+max_retries = 2
+retry_base_seconds = 1.0
+min_interval_seconds = 0.6
+max_output_tokens = 16000
+
+[profiles.sc1_onboarding_lock.llm.timeout_seconds_by_purpose]
+"materialize:localize" = 60
+"materialize:repair-localize" = 60
+"materialize:ability-compress" = 60
+"extract" = 75
+"glossary" = 45
+"summary" = 90
+
+[profiles.sc1_onboarding_lock.llm.thinking]
+default = 0
+"subtitle:score" = "low"
+"subtitle:score-recheck" = "low"
+"subtitle:derive" = "low"
+"materialize:semantic" = "low"
+"harness:judge" = "low"
+"enrich:score" = "low"
+"enrich:structure" = "low"
+"glossary:judge" = "low"
+"materialize:repair-localize" = "low"
+"enrich:restructure" = "low"
+"materialize:localize" = "low"
+"materialize:repair-rewrite" = "low"  # 수리 재번역(지적 노트 실린 콜만 — 티어 승급)
+"subtitle:synopsis" = "low"
+"subtitle:synopsis-rewrite" = "low"
+"subtitle:synopsis-verify" = "medium"
+"extract" = "medium"
+
+[profiles.sc1_onboarding_lock.process]
+embedding_dimension = 3072
+embedding_char_cap = 2000
+ko_name_coverage_threshold = 0.7
+person_deterministic_stage_threshold = 0.5
+recap_window_k = 12
+rollup_interval_k = 12
+sweep_min_episodes = 2
+sweep_min_frequency = 2
+season_summary_max_sentences = 3
+season_summary_max_chars = 600
+season_summary_retry_k = 2
+topic_collision_threshold = 0.51
+cast_match_ratio_min = 0.5
+
+[profiles.sc1_onboarding_lock.song_link]
+youtube_search_call_budget = 100
+search_result_limit = 5
+candidate_limit = 3
+youtube_reverify_days = 21
+spotify_reverify_days = 30
+search_failure_limit = 3
+search_backoff_days = 7
+weight_exact_match = 3.0
+weight_title_contains = 1.0
+weight_artist_match = 1.5
+weight_negative_token = 2.0
+weight_isrc_match = 2.0
+weight_album_title_match = 1.0
+weight_music_category = 1.0
+weight_licensed_content = 1.0
+weight_topic_channel = 1.0
+
+[profiles.sc1_onboarding_lock.materialize]
+compaction_semantic_threshold = 0.75   # 07 세계관 의미 클러스터 임계(완전연결 코사인, 값 🔴)
+compaction_semantic_max_group = 4      # 07 클러스터 크기 상한(대량 눌림 방지, 값 🔴)
+compaction_semantic_max_chars = 1000   # 07 클러스터 글자 예산(카드 한 장이 접는 항목 텍스트 합계 — 실측 1,200자대에서 상한 초과 잔존, 값 🔴)
+compaction_card_max_chars = 600        # 압축 카드 description 길이 상한(초과 시 재호출 1회 후 폐기→raw, 값 🔴)
+compaction_card_target_chars = 480
+compaction_semantic_card_max_chars = 850  # 세계관·단서 카드 판정 상한(묶음 원문 1,000자 → 첫 시도 최대 782자 실측). 카드 버전 밖이라 바꿔도 재생성 없음 — 낮춰도 저장된 긴 카드는 유지, 올려도 폐기 한도에 이른 뷰는 재시도 안 됨
+compaction_timeline_card_max_chars = 850  # 타임라인 카드 판정 상한(자막 기반 회차는 한 회차 카드가 600자를 넘기 쉽다 — 괴수 8호·츠가이 실측, 750자에서도 성공 카드가 745자까지 차고 4뷰가 넘었다). 생성 목표 480은 그대로, 카드 버전 밖이라 바꿔도 재생성 없음
+relevance_k = 8
+relevance_similarity_threshold = 0.34
+relevance_recent_window = 2
+relevance_item_cap = 12
+relevance_episode_item_cap = 2
+relevance_similarity_reserve = 4
+timeline_window_episodes = 4
+strengthen_merge_cap = 4
+compaction_min_items = 6
+ability_description_max_chars = 400  # 능력 설명 길이 임계 — 초과 시 원어 조립이 핵심 위주 압축
+compaction_max_cards = 5
+compaction_cards_per_episode = 2
+battle_recent_limit = 3
+battle_open_window_episodes = 4
+ability_row_limit = 12
+deduction_column_total = 12
+relation_node_target = 14
+music_release_limit = 20
+k_view = 2
+semantic_clean_sample_rate = 0.1
+semantic_enabled = true
+cast_match_ratio_min = 0.5
+
+[profiles.sc1_onboarding_lock.materialize.relevance_similarity_threshold_by_block]
+"clue-board" = 0.50
+"world-memo" = 0.40

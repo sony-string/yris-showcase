@@ -1,0 +1,86 @@
+# PR 검사 — 린트 + 유닛 테스트만(실 LLM 0·외부 API 0·Redis 0·DB 0). SPEC-FDH-112-api §7 작업 2,
+# engine §4.1·§9 작업 7, FDH-279. yris-guide-generator PR CI와 같은 구성 — 서비스 컨테이너·시크릿 없음.
+# 스키마 스냅샷 잡(`schema-snapshot`)만 PostgreSQL 서비스 컨테이너를 쓴다(SPEC-FDH-356-chatbot §2 · §7 작업 5).
+#
+# 아래 마커 시험은 이 잡에서 뺀다(-m 식). 도는 곳은 로컬이다:
+#   - `eval`  모델 층 Eval — 실 OpenAI 호출·비용(ARCH LD-13).
+#             `OPENAI_API_KEY=… YRIS_TEST_PG_DSN=… uv run pytest -m eval -s`
+#   - `redis` 실 Redis 7.0 시험(Lua 전이·접수·조회·한도·ACL).
+#             `YRIS_TEST_REDIS_URL=redis://127.0.0.1:6379/0 uv run pytest -m redis`
+#   - `pg`    근거 뷰 PG 시험과 규칙 층 Eval(녹화 재생, engine §4.3 케이스 24·34·35).
+#             `python -m evalset.pgload`로 적재한 PG에서 `YRIS_TEST_PG_DSN=… uv run pytest -m pg`
+# 마커가 아직 등록되지 않은 판에서도 이 식은 그대로 통한다(뽑을 시험이 없을 뿐).
+name: PR CI
+
+on:
+  pull_request:
+
+concurrency:
+  group: pr-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v7
+
+      - name: uv 설치 (로컬 개발 버전과 동일 계열 고정 — uv.lock 호환)
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.28"
+
+      - name: 의존 설치
+        run: uv sync --frozen
+
+      - name: 린트
+        run: uv run ruff check .
+
+      # ⚠ python -O 변형 금지 — assert가 제거돼 테스트가 초록으로 통과한다(CLAUDE.md).
+      - name: 유닛 테스트 (eval·redis·pg 제외)
+        run: uv run pytest -m "not eval and not redis and not pg"
+
+  # 마이그레이션 head의 스키마 = 커밋된 migrations/schema.sql(admin-api 통합 테스트가 적재한다, ARCH-FDH-356 §7).
+  # 다르면 차이를 출력하고 실패한다 — `scripts/dump_schema.sh`를 돌려 같은 PR에 커밋한다.
+  # 이미지는 운영 RDS와 같은 16 계열 — pg_dump도 이 컨테이너 안의 것을 써서 서버와 판을 맞춘다.
+  schema-snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v7
+
+      - name: uv 설치 (로컬 개발 버전과 동일 계열 고정 — uv.lock 호환)
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.28"
+
+      - name: 의존 설치
+        run: uv sync --frozen
+
+      - name: 스키마 스냅샷 다시 뜨기
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+          DB_PORT: "5432"
+          DB_PASSWORD: postgres
+        run: scripts/dump_schema.sh
+
+      - name: 커밋된 스냅샷과 비교
+        run: git diff --exit-code migrations/schema.sql

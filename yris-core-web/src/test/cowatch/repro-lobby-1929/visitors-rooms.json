@@ -1,0 +1,49 @@
+{
+  "items": [
+    {
+      "roomId": "r_01a1872b8ac67b76955cefc4f784881a",
+      "title": "[19:30 편성] 장송의 프리렌 1~4화",
+      "status": "LIVE",
+      "visibility": "PUBLIC",
+      "anime": {
+        "cowatchTitleId": 1,
+        "animeId": null,
+        "title": {
+          "ko": "장송의 프리렌",
+          "en": "Frieren: Beyond Journey's End"
+        },
+        "coverAssetUrl": null,
+        "bannerAssetUrl": null
+      },
+      "episodeRange": {
+        "start": { "cowatchEpisodeId": 1, "season": 1, "episode": 1 },
+        "end": { "cowatchEpisodeId": 4, "season": 1, "episode": 4 }
+      },
+      "nowEpisode": { "cowatchEpisodeId": 1, "season": 1, "episode": 1 },
+      "host": {
+        "userId": "01a1833d-db19-72e9-b90c-506d6ac04367",
+        "nickname": "편성봇4",
+        "nicknameCode": "812057"
+      },
+      "viewerCount": 1,
+      "createdAt": "2026-10-29T10:19:00.166Z",
+      "endedAt": null,
+      "scheduledStartsAt": "2026-10-29T10:30:00Z"
+    }
+  ],
+  "facets": {
+    "animes": [
+      {
+        "cowatchTitleId": 1,
+        "animeId": null,
+        "title": {
+          "ko": "장송의 프리렌",
+          "en": "Frieren: Beyond Journey's End"
+        },
+        "roomCount": 1
+      }
+    ]
+  },
+  "nextCursor": null,
+  "total": 1
+}

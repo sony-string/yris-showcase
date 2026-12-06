@@ -1,0 +1,14 @@
+# 로컬 실행(./gradlew bootTestRun) 전용 프로필 — TestYrisCoreApplication 이 local 프로필을 켠다.
+#
+# test 소스셋에 두는 것은 배포 이미지에 실리지 않게 하기 위해서다. 로컬 전용 배선(TestYrisCoreApplication ·
+# LocalGuideDynamoDbConfiguration)이 이미 이 소스셋에 있다. 테스트는 이 프로필을 켜지 않으므로 영향이 없다.
+#
+# 닉네임 판정 스위치(yris.users.nickname-ai.enabled)는 여기 두지 않는다 — 켜 놓고 키(OPENAI_API_KEY)가 비면 서버가 뜨지 않는다.
+# TestYrisCoreApplication 이 키가 있을 때만 켠다.
+
+yris:
+  observability:
+    langfuse:
+      # 판정 호출의 Langfuse 기록을 로컬에서만 켠다. 키(LANGFUSE_PUBLIC_KEY·LANGFUSE_SECRET_KEY)가 비면 기록 없이 뜨고
+      # WARN 한 줄만 남긴다. 기록이 실패해도 판정·저장에는 영향이 없다.
+      enabled: true

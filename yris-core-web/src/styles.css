@@ -1,0 +1,517 @@
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import '@astryxdesign/core/reset.css' layer(reset);
+@import '@astryxdesign/core/astryx.css' layer(astryx-base);
+@import '@astryxdesign/core/tailwind-theme.css';
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* 같이보기 채팅 화면(SPEC-FDH-344-chat-web)이 확장에서 복사한 컴포넌트의 `dark:`는 OS 설정이 아니라 화면
+ * 테마(`<html data-theme>` — lib/cowatch/theme.ts)를 따른다. 확장 styles.css와 같은 선언이다. 사이트의
+ * 나머지는 `dark:`를 쓰지 않고 `light-dark()` 토큰으로 기기 설정을 따른다. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Yris 브랜드 색 — Astryx 시맨틱 밖의 시안 고유 색은 --color-brand-*로 얹는다(값 정본 = Figma).
+ * 다크 값은 Figma Color 컬렉션 Dark 모드 확정 대기 — 잠정 동일값. */
+@theme {
+  --color-brand-coral: #aa2d00;
+  --color-brand-coral-soft: #fbe4d8;
+  --color-brand-violet: #9070e0;
+  /* 흰 글씨를 커버 위에 얹는 카드(메인 블록)의 커버 자리표시 바탕과 그 위 글씨. accent의 라이트 값에
+   * 모드와 무관하게 고정한다 — accent는 다크에서 밝은 색으로 뒤집혀 그 위 흰 글씨가 묻힌다. */
+  --color-cover-under-text: #262626;
+  --color-on-cover-under-text: #ffffff;
+  /* 가이드 준비 중 작품 커버를 어둡게 누르는 층(60%로 얹는다). 그림의 색은 살리고 밝기만 내려
+   * 볼 수 있는 작품과 구분한다. 배지는 위 cover-under-text 한 쌍을 쓴다.
+   * 둘 다 모드와 무관한 고정값이다 — 다크에서도 같은 인상으로 「아직」을 알린다. */
+  --color-cover-veil: #000000;
+  /* 작품 카드의 목록 강조 탭(NEW · UPDATE) — 포스터 윗변에 매달린 색 탭과 그 글자, 그림자. 포스터 위에
+   * 얹히므로 위 cover-* 처럼 모드와 무관한 고정값이다(brand-violet은 다크에서 밝아져 쓰지 않는다).
+   * NEW 바탕은 Figma violet/500보다 한 단계 진한 #7b5bd6이다 — 흰 10px 글자의 대비를 4.5:1 위로 올린다.
+   * UPDATE는 Figma brand-accent/orange · neutral/800. */
+  --color-list-badge-new: #7b5bd6;
+  --color-on-list-badge-new: #ffffff;
+  --color-list-badge-update: #ff9a3d;
+  --color-on-list-badge-update: #1b1b1b;
+  --shadow-list-badge: 0 2px 6px 0 rgb(0 0 0 / 0.25);
+  /* 온라인 애니 티어표 줄 머리 색(시안 Main · BoardMobile) — 모드와 무관한 고정값이고 글자는 on-tier다.
+   * 다섯 색 모두 on-tier 글자 대비가 4.5:1을 넘는다(가장 낮은 S가 9:1 남짓). */
+  --color-tier-s: #f4a3a3;
+  --color-tier-a: #f7c08a;
+  --color-tier-b: #f3df8a;
+  --color-tier-c: #b9e0a5;
+  --color-tier-d: #a9c8ee;
+  --color-on-tier: #171717;
+  /* 티어표 말풍선 — 「공유하기」 아래 「링크를 복사했어요」. 꼬리 쪽 모서리에서 튀어나와 머물다가 1.8초에 줄어들며
+   * 흐려진다. 움직임 줄이기면 나타났다 사라지기만 한다(`motion-reduce:`). 끝나면 말풍선을 지운다(animationend). */
+  /* 휴대폰에서 작품을 들어 올릴 때 — 크게 보이던 카드가 끌기 크기로 줄어든다. 시작 배율은 `--tier-grab-from`이다. */
+  --animate-tier-grab: tier-grab 140ms var(--ease-standard);
+  @keyframes tier-grab {
+    from {
+      scale: var(--tier-grab-from, 1);
+    }
+  }
+  /* 눌러서 줄을 고른 뒤 뜨는 알림 — 대상 줄이 안 보이므로 위에서 내려와 2.6초 머문다(TierPlaceToast). */
+  --animate-tier-place-toast: tier-place-toast 2.6s var(--ease-standard) both;
+  @keyframes tier-place-toast {
+    0% {
+      opacity: 0;
+      transform: translateY(-1.5rem) scale(0.96);
+    }
+    8%,
+    88% {
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-0.5rem);
+    }
+  }
+  /* 뜬 알림의 글이 바뀔 때 — 자리는 그대로이고 글 칸만 잠깐 물든다(TierMoveToast). */
+  --animate-tier-move-flash: tier-move-flash 0.8s var(--ease-standard);
+  @keyframes tier-move-flash {
+    from {
+      background-color: var(--color-brand-coral-soft);
+    }
+  }
+  --animate-tier-tap-hint: tier-tap-hint 1.8s var(--ease-standard) both;
+  @keyframes tier-tap-hint {
+    0% {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    12% {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+    20%,
+    82% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+  }
+  --animate-tier-tap-hint-fade: tier-tap-hint-fade 1.8s linear both;
+  @keyframes tier-tap-hint-fade {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    8%,
+    82% {
+      opacity: 1;
+    }
+  }
+  /* 같이보기 채팅(Figma 「같이보기 채팅」, 확장 styles.css 값 그대로) — 떠 있는 카드·메뉴 바탕(bg-elevated)과
+   * 테두리, 항목 호버, 신고·차단 모달·시트 딤(bg-dim), 클린챗 가림 알약(bg-mask-bg · text-mask-text).
+   * 다크 값은 아래 Yris 팔레트 블록이 준다. */
+  --color-elevated: #ffffff;
+  --color-border-elevated: #ebebeb;
+  --color-hover: #f1f1f1;
+  --color-dim: #00000073;
+  --color-mask-bg: #f4f4f4;
+  --color-mask-text: #8a8a8a;
+
+  /* 이벤트 「내 애니 시청 유형」(/event/watch-type) — 사이트 셸 밖의 독립 화면이라 라이트·다크를 따르지 않는
+   * 고정값이다. 흰 바탕에 글은 가운데, 강조색은 남보라(indigo) 하나, 버튼은 둥근 알약에 먹색 오프셋 그림자.
+   * 글꼴은 Gothic A1(제목 900·본문 500/700) — index.html이 싣는다. */
+  --color-ev-bg: #ffffff;
+  --color-ev-surface: #f6f7fb;
+  --color-ev-ink: #1f1f2e;
+  --color-ev-ink-soft: #6b6f85;
+  --color-ev-line: #e4e6ef;
+  --color-ev-accent: #3d4df5;
+  --color-ev-accent-deep: #22338f;
+  --color-ev-accent-soft: #e9ecff;
+  --color-ev-on-accent: #ffffff;
+  --color-ev-good: #16a34a;
+  --color-ev-good-soft: #e6f7ec;
+  --color-ev-bad: #ef4444;
+  --color-ev-bad-soft: #fdeaea;
+  --color-ev-highlight: #fff3b0;
+  --shadow-ev-button: 0 5px 0 0 var(--color-ev-ink);
+  --shadow-ev-button-pressed: 0 1px 0 0 var(--color-ev-ink);
+  --shadow-ev-card: 0 8px 24px 0 rgb(31 31 46 / 0.08);
+  --font-ev-body:
+    'Gothic A1', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+
+  /* 회차 추론 「지금 찾고있어요」 점 3개(Figma `FDH112/ThinkingBubble` · 값은 PoC 그대로) —
+   * 1.2초 주기로 밝아졌다 흐려지고, 점마다 0.2초씩 늦게 시작한다(지연은 쓰는 쪽이 준다). */
+  /* 가이드 하단 챗봇 입력바의 그림자 두 벌. 평소에는 선 바깥 4px에 아주 옅은 띠가 번지고, 초점이 오면
+   * 선이 브랜드 보라 2px가 되며(안쪽 링 1px) 같은 색이 바깥으로 옅어지며 번진다. 전부 box-shadow라
+   * 입력바의 크기와 주변 배치는 그대로다. */
+  --shadow-chat-bar:
+    0 0 0 4px color-mix(in oklab, var(--color-accent) 7%, transparent),
+    0 2px 8px 0 var(--color-shadow);
+  --shadow-chat-bar-focus:
+    inset 0 0 0 1px var(--color-brand-violet),
+    0 0 0 1px color-mix(in oklab, var(--color-brand-violet) 26%, transparent),
+    0 0 10px 2px color-mix(in oklab, var(--color-brand-violet) 25%, transparent),
+    0 0 28px 8px color-mix(in oklab, var(--color-brand-violet) 13%, transparent),
+    0 6px 16px 0 var(--color-shadow);
+  /* 좁은 화면에서 아래에서 올라오는 챗봇 시트의 높이 — 화면의 3/4, 최대 580px. 시트(`h-chat-sheet`)와 시트 위에
+   * 서는 상담 버튼이 같은 값을 본다. 둘 다 화면에 고정된 요소라 %가 같은 화면 높이를 기준으로 풀린다. */
+  --spacing-chat-sheet: min(75%, 36.25rem);
+  /* 챗봇 첫 강조(FDH-306) — 입력바 위 말풍선의 그림자, 입력바를 커졌다 작아지게 두 번 미는 펄스(움직임
+   * 줄이기면 쓰지 않는다 — `motion-safe:`). 펄스는 transform만 움직여 주변 배치를 밀지 않는다. */
+  --shadow-chat-nudge:
+    0 16px 20px 0 var(--color-shadow), 0 2px 4px 0 var(--color-shadow);
+  --animate-chat-bar-pulse: chat-bar-pulse 700ms var(--ease-standard) 2;
+  @keyframes chat-bar-pulse {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.03);
+    }
+  }
+
+  --animate-recall-dot: recall-dot 1.2s ease-in-out infinite;
+  @keyframes recall-dot {
+    0%,
+    60%,
+    100% {
+      opacity: 0.25;
+    }
+    30% {
+      opacity: 1;
+    }
+  }
+
+  /* 지금 많이 보는 가이드(SPEC-FDH-401) — 순위 변화 ▼ 글씨(▲는 brand-coral, NEW는 brand-violet-ink, – 는
+   * border-strong), 메인에서 펼친 순위 판의 그림자. 다크 ▼는 brand-accent-blue처럼 한 단 밝은 파랑이다. */
+  --color-trend-down: light-dark(#1f4fbf, #7fb2ff);
+  /* 가이드 히어로 좋아요를 누른 하트 — 히어로는 모드와 무관하게 어두워 흰 바탕 위에 한 색으로 둔다(Figma color/action/like). */
+  --color-action-like: #c81e4a;
+  --shadow-trending-panel: 0 16px 40px 0 #17151c29;
+  /* 가이드 목차 버튼(알약)과 펼친 목차 판의 그림자. */
+  --shadow-toc-button: 0 4px 14px 0 #17151c1a;
+  --shadow-toc-panel: 0 18px 48px 0 #17151c38;
+
+  /* 랜딩(/landing) 전용 색. accent는 역할 두 가지뿐이다 — 보라 = 본 구간·내 진행(가이드 챕터),
+   * 코랄 = 방장·실시간(같이보기 챕터의 어두운 면 위 `landing-screen-coral`) (`-landing/landing-accent.ts`).
+   * CTA·제목·배지는 서비스 중립 토큰(accent 잉크)을 쓴다.
+   * violet-ink: 작은 글씨·띠 채움·손잡이용 보라. brand-violet(#9070e0)는 흰 바탕 대비가 3.8:1이라 본문 크기
+   * 글씨에 못 쓴다 — 라이트는 한 단 어둡게(흰 바탕 5.9:1), 다크는 brand-violet 다크 값 그대로(5.2:1).
+   * 위 글씨는 text-on-accent(라이트 흰색·다크 검정)를 쓴다 — 양쪽 다 4.5:1을 넘는다. */
+  --color-brand-violet-ink: light-dark(#6b4fcf, #b080f0);
+  /* 플레이어·확장 패널 같은 「화면」 목업 — 라이트·다크 모두 어두운 면이라 모드와 무관하게 고정한다.
+   * 넷플릭스 빨강·로고를 흉내 내지 않는 중립 회색이다. 강조색은 어두운 면 위 대비를 맞춘 밝은 판이다. */
+  --color-landing-screen: #141416;
+  --color-landing-screen-raised: #24242a;
+  --color-landing-screen-line: #ffffff1f;
+  --color-on-landing-screen: #f5f5f7;
+  --color-on-landing-screen-muted: #a1a1aa;
+  --color-landing-screen-coral: #ff9e73;
+  /* 표지·마무리의 기능 문(가이드 = 종이, 같이보기 = 화면)이 회색 바탕과 다크에서도 갈리게 한다 — 가이드 문은
+   * 바탕(다크 #1b1b1b)보다 한 단 밝은 종이에 옅은 흰 테두리, 같이보기 문은 더 어두운 화면에 밝은 테두리. */
+  --color-landing-paper: light-dark(#ffffff, #2f2f2f);
+  --color-landing-paper-line: light-dark(#e2e2e2, #ffffff2e);
+  --color-landing-screen-edge: light-dark(#ffffff1f, #ffffff3d);
+  /* 큰 장식 번호(「01」「02」)의 회색 — 큰 글씨 기준 3:1을 넘긴다(라이트 흰 면 3.5 · 회색 면 3.1, 다크 종이 3.4).
+   * 다크에서 border-strong(#525252)은 바탕에 묻혀 쓰지 않는다. */
+  --color-landing-number: light-dark(#888888, #808080);
+  /* 모바일 랜딩 화면 아래 그늘(PRD-FDH-351) — 「아래가 이어진다」를 알리는 그라데이션의 가운데·끝 색.
+   * 라이트는 어두운 그늘(#17151c 25% → 55%), 다크는 바탕(#1b1b1b)과 같은 어둠에 묻혀 흰 안개(7% → 16%)로 바꾼다. */
+  --color-scroll-shade-mid: light-dark(#17151c40, #ffffff12);
+  --color-scroll-shade-end: light-dark(#17151c8c, #ffffff29);
+  /* 랜딩 아래로 버튼(PRD-FDH-351 SD-5)의 반투명 받침 — 뒤 내용이 비치는 흰 원(다크는 표면색 원)과 옅은 그림자. */
+  --color-scroll-glass: light-dark(#ffffffc7, #262626c7);
+  /* 그늘 없이 뜨는 데스크톱 받침 — 다크에서 #262626은 바탕(#1b1b1b)에 묻혀 한 단 밝힌다(라이트는 같다).
+   * 모바일은 받침 뒤에 흰 안개 그늘이 깔려 어두운 받침이 이미 갈린다. */
+  --color-scroll-glass-bare: light-dark(#ffffffc7, #404040d9);
+  --shadow-scroll-glass: 0 2px 10px 0 #17151c2e;
+  /* 같이보기 편성 색(Figma 변수 모음 「337/편성 색」, FDH-337) — 편성 블록·로비 방송 띠의 작품 색. 작품마다
+   * 하나(cowatchTitleId % 8 → 1~8번, lib/cowatch-schedule-color.ts)이고 다크는 같은 색을 한 단 어둡게 둔다.
+   * 그 위 글자·알약은 두 모드 모두 흰색, 알약 글자는 진한 회색이다. 막은 칸은 지난 시각·5분 안의 빈 칸. */
+  --color-schedule-1: light-dark(#f07470, #c25450);
+  --color-schedule-2: light-dark(#3db5a6, #2b8a7e);
+  --color-schedule-3: light-dark(#5ca8e8, #3e80bd);
+  --color-schedule-4: light-dark(#f0b23e, #c08a22);
+  --color-schedule-5: light-dark(#f48c4e, #c56a34);
+  --color-schedule-6: light-dark(#9a84e6, #7562c2);
+  --color-schedule-7: light-dark(#72bf6a, #529a4b);
+  --color-schedule-8: light-dark(#e77ba6, #bc5a82);
+  --color-on-schedule: #ffffff;
+  --color-schedule-pill: #ffffff;
+  --color-on-schedule-pill: #262626;
+  --color-schedule-blocked: light-dark(#f7f7f7, #1c1c1c);
+  /* 흰 알약 위 「● LIVE」의 점·글자 — brand-coral은 다크에서 밝은 살구색으로 뒤집혀 흰 알약 위에서 안 보이므로
+   * 알약처럼 모드와 무관하게 라이트 값(#aa2d00)으로 고정한다. */
+  --color-schedule-live: #aa2d00;
+  /* 디스코드 알림 색 — 로비 「이번 주 편성」 띠의 「디스코드로 알림 받기」 테두리·글자와 빈 띠 바탕. 디스코드
+   * 블러플(#5865f2)을 흰 글자·흰 카드에서 읽히게 한 단 어둡게, 다크 카드 위 테두리·글자는 한 단 밝게 둔다. */
+  --color-discord: light-dark(#4752c4, #8b94f5);
+  /* 설문 공지 스낵바(core-web #237) — 로고·상담 버튼의 Yris 보라(brand-violet 라이트 값 #9070e0)를 옅게 깐 면과
+   * 테두리, 그림자. 면은 그 보라를 라이트 흰 표면에 16%, 다크 바탕(#1b1b1b)에 18% 섞은 불투명 색이라 떠 있는
+   * 카드가 아래 내용을 비추지 않는다(테두리는 35%). 흰 일시 알림(Snackbar)과도, 보라로 꽉 찬 편성표 안내
+   * 말풍선과도 한눈에 갈린다. 위 글자는 text-primary(라이트 15.0:1 · 다크 13.2:1), 「참여하기」 알약은
+   * brand-violet-ink 위 text-on-accent(라이트 5.8:1 · 다크 6.1:1)다. 테두리는 떠 있는 카드만 쓴다(안쪽 1px 링 —
+   * 카드 높이를 바꾸지 않는다). 띠는 자리에 붙어 있어 테두리가 없다. */
+  --color-notice-surface: light-dark(#ede8fa, #302a3e);
+  --color-notice-border: light-dark(#d8cdf4, #443960);
+  --shadow-notice-snackbar: 0 2px 8px 0 var(--color-shadow);
+  /* Figma `Shadow/Element` — 떠 있는 작은 요소(안내 말풍선, 회차 선택 창의 고른 탭)의 그림자. */
+  --shadow-element: 0 2px 8px 0 var(--color-shadow);
+  /* 보라 안내 말풍선(Figma `180/Coachmark` 5590:11787 — 편성표 core-web #180 · 회차 찾기 core-web #244)이 가리키는
+   * 버튼 둘레 보라 링이 바깥으로 번지는 두 겹(보라 25% 3px · 13% 4px). 번짐은 안내가 뜰 때 세 번 퍼졌다 사라지고
+   * 안쪽 링만 남는다(움직임 줄이기면 쓰지 않는다 — `motion-safe:`). transform·opacity만 움직여 주변 배치를 밀지
+   * 않는다. */
+  --shadow-coachmark-ring:
+    0 0 0 3px color-mix(in oklab, var(--color-brand-violet) 25%, transparent),
+    0 0 0 7px color-mix(in oklab, var(--color-brand-violet) 13%, transparent);
+  --animate-coachmark-ring: coachmark-ring 1.2s var(--ease-standard) 3 both;
+  @keyframes coachmark-ring {
+    0% {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+    40% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.06);
+    }
+  }
+  /* 받침 안 꺾쇠가 아래로 세 번 까딱인다(움직임 줄이기면 쓰지 않는다 — `motion-safe:`). */
+  --animate-scroll-bob: scroll-bob 1.6s ease-in-out 3;
+  @keyframes scroll-bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(3px);
+    }
+  }
+  /* 가이드 챗봇 데모 패널(FDH-306 `4685:41`) — 아래로 길게 번지는 옅은 그림자와 가까운 테두리 그림자. */
+  --shadow-landing-panel:
+    0 28px 56px -28px var(--color-shadow), 0 2px 8px 0 var(--color-shadow);
+
+  /* 랜딩 글자 크기 — Astryx 스케일(xs 10 · sm 12 · base 14 · lg 17 · xl 20 · 2xl 24 · 3xl 29 · 4xl 35
+   * · 5xl 42) 사이를 메운다. 역할별 짝(데스크톱/모바일)은 `temp/landing/STYLE.md` §글자 크기. */
+  /* h1(데스크톱 56). */
+  --text-landing-display: 3.5rem;
+  --text-landing-display--line-height: 1.15;
+  /* 챕터·페이지 h2(데스크톱 48). */
+  --text-landing-chapter: 3rem;
+  --text-landing-chapter--line-height: 1.2;
+  /* 하위 h3(데스크톱 32) · 챕터 h2(모바일 32). */
+  --text-landing-title: 2rem;
+  --text-landing-title--line-height: 1.25;
+  /* 본문·FAQ 답·카드 설명(모바일 16 — 데스크톱은 lg 17). */
+  --text-landing-body: 1rem;
+  --text-landing-body--line-height: 1.6;
+  /* 라벨·칩·캡션·버튼(데스크톱 15 — 모바일은 base 14). */
+  --text-landing-label: 0.9375rem;
+  --text-landing-label--line-height: 1.45;
+  /* 좁은 목업 안 UI 글자의 하한(13). */
+  --text-landing-ui: 0.8125rem;
+  --text-landing-ui--line-height: 1.4;
+
+  /* 랜딩 모션 — 전부 `motion-safe:`로만 건다(reduced-motion이면 정적). */
+  /* 채팅 말풍선·카드가 아래에서 떠오르며 나타난다(한 번). */
+  --animate-landing-rise: landing-rise var(--duration-medium)
+    var(--ease-standard) both;
+  @keyframes landing-rise {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  /* 입력 커서 깜박임. */
+  --animate-landing-caret: landing-caret 1s step-end infinite;
+  @keyframes landing-caret {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0;
+    }
+  }
+  /* 회차 띠 「N화까지」 숫자 — 손잡이가 한 칸 넘어가면 새 숫자가 한 칸 굴러 들어온다(올라가면 아래에서,
+   * 내려가면 위에서). 서리가 걷히는 시간(240ms)과 맞춘다. 서리 자체는 clip-path 전환이라 키프레임이 없다. */
+  --animate-landing-roll-up: landing-roll-up 240ms var(--ease-standard) both;
+  @keyframes landing-roll-up {
+    from {
+      opacity: 0;
+      transform: translateY(100%);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  --animate-landing-roll-down: landing-roll-down 240ms var(--ease-standard) both;
+  @keyframes landing-roll-down {
+    from {
+      opacity: 0;
+      transform: translateY(-100%);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  /* 경계 데모의 다음 잠긴 칸(「N화도 봤어요?」) — 2.4초마다 위로 두 번(12px·5px) 통통 튀어 눌러 보게 한다.
+   * 두 번째도 첫 번째와 같은 속도(구간 1%당 1.5px)로 튀도록 오르내림 구간을 높이에 비례해 줄였다. */
+  --animate-landing-hop: landing-hop 2.4s cubic-bezier(0.3, 0, 0.4, 1) infinite;
+  @keyframes landing-hop {
+    0%,
+    58%,
+    74%,
+    80.67%,
+    100% {
+      transform: translateY(0);
+    }
+    66% {
+      transform: translateY(-12px);
+    }
+    77.33% {
+      transform: translateY(-5px);
+    }
+  }
+  /* 가이드 챕터 관계도 — 새 관계선이 한쪽 끝에서 그려지듯 나타난다(한 번). 실선은 pathLength=1·
+   * dasharray 1로 그어지고, 점선은 오프셋이 1px만 움직여 사실상 페이드인이다. */
+  --animate-landing-guide-draw: landing-guide-draw var(--duration-slow-min)
+    var(--ease-standard) both;
+  @keyframes landing-guide-draw {
+    from {
+      stroke-dashoffset: 1;
+      opacity: 0;
+    }
+    to {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+  }
+  /* 마무리 갈래의 포스터 줄 — 같은 포스터를 두 벌 이어 붙인 트랙이 한 벌 폭(-50%)만큼 흘러 이음매 없이 돈다.
+   * 길이는 줄마다 포스터 수에 맞춰 인라인 `animation-duration`(초)으로 덮는다(`PosterMarquee`).
+   * transform만 움직여 합성 단계에서 돈다. 반대 방향 줄은 같은 키프레임을 거꾸로(reverse) 돈다. */
+  --animate-landing-marquee: landing-marquee 60s linear infinite;
+  --animate-landing-marquee-reverse: landing-marquee 60s linear infinite reverse;
+  @keyframes landing-marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
+/* 경기천년제목체 — 셀프호스팅 WOFF (공공누리 제1유형·출처표시. 고지: public/fonts/NOTICE.md).
+ * 웨이트 최소화: Light 300 · Medium 500 · Bold 700 (본문 Light 금지는 사용 규약 — design-system.md §6).
+ * 서브셋·woff2는 이연 — 폰트 수정 허용 여부 라이선스 미확정(도청 확인 대기, SPEC-FDH-26-setup §7 태스크 5). */
+@font-face {
+  font-family: 'GyeonggiTitle';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('/fonts/GyeonggiTitle-Light.woff') format('woff');
+}
+@font-face {
+  font-family: 'GyeonggiTitle';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/GyeonggiTitle-Medium.woff') format('woff');
+}
+@font-face {
+  font-family: 'GyeonggiTitle';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/GyeonggiTitle-Bold.woff') format('woff');
+}
+
+/* Astryx --font-family-* 토큰(SSOT)을 경기천년제목체 단독으로 연결 — heading·body 모두(design-system.md §6).
+ *
+ * 폰트는 "값의 정본 = Figma" 규칙(§2)의 명문 예외다 — 시안 --font-family-title(Noto Sans KR)은
+ * 팀 합의(경기천년제목체)를 미추종한 것으로 확정됐다(2026-07-28 재확인 · 시안 쪽 정리 필요).
+ * astryx.css 기본값을 같은 astryx-theme 레이어에서 뒤 순서로 덮는다 — 레이어를 이탈하지 않아
+ * 캐스케이드·레이어 순서 게이트(scripts/assert-css-layer-order.mjs) 불변. code 토큰은 monospace 유지. */
+@layer astryx-theme {
+  :root {
+    --font-family-heading:
+      'GyeonggiTitle', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+      'Apple SD Gothic Neo', 'Malgun Gothic', Helvetica, Arial, sans-serif;
+    --font-family-body:
+      'GyeonggiTitle', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+      'Apple SD Gothic Neo', 'Malgun Gothic', Helvetica, Arial, sans-serif;
+  }
+}
+
+/* Yris 팔레트 — **값의 정본은 Figma다**(2026-07-28 역전 확정 · design-system.md §2).
+ *
+ * 값 출처: Figma(KlK94NKv8MaH9RHiPjRbYY)의 변수 실측. 시안 팔레트는 theme-neutral과 대부분
+ * 일치하지만, theme-neutral/theme.css는 `@scope ([data-astryx-theme="neutral"])`로 스코프돼
+ * `<Theme>` 프로바이더 없이는 한 줄도 적용되지 않는다(이 앱은 프로바이더 없이 CSS만 쓴다 —
+ * import만 하고 통째로 사장되고 있었다). 그래서 import를 걷어내고 시안이 실제로 참조하는
+ * 변수만 여기 명시한다. 폰트 블록과 같은 선례(같은 레이어 · 뒤 순서 · :root).
+ *
+ * 다크 값은 시안 미제공이라 theme-neutral의 다크 값을 잠정 계승한다(라이트만 Figma 확정). */
+@layer astryx-theme {
+  :root {
+    --color-accent: light-dark(#262626, #ebebeb);
+    --color-text-accent: light-dark(#262626, #ebebeb);
+    --color-on-accent: light-dark(#ffffff, #171717);
+    --color-background-body: light-dark(#f1f1f1, #1b1b1b);
+    --color-background-surface: light-dark(#ffffff, #262626);
+    --color-background-muted: light-dark(#f1f1f1, #1b1b1b);
+    --color-border: light-dark(#ebebeb, #ffffff1a);
+    /* 시안 email-input 테두리 = neutral/400(#a3a3a3) — 브리지 border-strong이 이 변수를 참조한다. */
+    --color-border-emphasized: light-dark(#a3a3a3, #525252);
+    --color-text-primary: light-dark(#171717, #fafafa);
+    --color-text-secondary: light-dark(#6b6b6b, #a3a3a3);
+
+    /* 시안 고유 브랜드 변수 — Astryx 시맨틱 밖이라 별도 이름을 쓴다(brand-* 접두).
+     * coral: COMING SOON 배지(--color-brand-coral-soft/--color-brand-coral).
+     * violet: 로고의 보라 — 챗봇 입력바의 초점 표시. 다크에서는 한 단 밝은 보라를 쓴다.
+     * accent-blue: 이어보기 카드 상단 스트립(--brand-accent/blue). 다크 값 시안 부재 — 단일값 잠정. */
+    --color-brand-coral: light-dark(#aa2d00, #ffc9a2);
+    --color-brand-coral-soft: light-dark(#fbe4d8, #ffa2583d);
+    --color-brand-violet: light-dark(#9070e0, #b080f0);
+    --color-brand-accent-blue: #7fb2ff;
+    /* EpisodeModal close-chip 배경(--color/overlay/scrim). 라이트·다크 공용 다크 스크림 —
+     * 배경이 고정 다크라 전경(on-scrim)도 모드 무관 고정 흰색이다. */
+    --color-overlay-scrim: #181d26;
+    --color-on-scrim: #ffffff;
+
+    /* 같이보기 채팅 — Figma color/background/elevated · color/border/elevated · color/background/hover ·
+     * color/overlay/dim-alpha · FDH240/MaskPill 바탕·글씨(라이트·다크 모두 Figma 확정값, 확장과 같은 값). */
+    --color-elevated: light-dark(#ffffff, #2d2d2d);
+    --color-border-elevated: light-dark(#ebebeb, #ffffff24);
+    --color-hover: light-dark(#f1f1f1, #ffffff14);
+    --color-dim: light-dark(#00000073, #000000a6);
+    --color-mask-bg: light-dark(#f4f4f4, #ffffff0f);
+    --color-mask-text: light-dark(#8a8a8a, #8f8f8f);
+
+    /* radius — 시안 스케일(inner 8 · element 12 · container 16)이 Astryx 기본(4·8·12)과
+     * 전부 한 단계 어긋난다. 토큰 값의 정본은 Figma다(§2) — Astryx 컴포넌트(Dialog·Button 등)가
+     * 이 변수를 참조하므로 여기서 한 번에 정합된다. */
+    --radius-inner: 8px;
+    --radius-element: 12px;
+    --radius-container: 16px;
+  }
+}
+
+/* 이미지 저장 방지(hooks/use-image-save-guard.ts와 한 쌍) — 모바일에서 이미지를 길게 눌렀을 때 뜨는
+ * 저장·복사 메뉴를 끈다. 우클릭·끌기·복사는 훅이 막는다. 레이어 밖에 둔다 — 어떤 유틸리티도 이
+ * 값을 되돌리면 안 된다. */
+img {
+  -webkit-touch-callout: none;
+}

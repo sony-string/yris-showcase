@@ -1,0 +1,41 @@
+# PR 검사 — 결정적 스위트만(실 LLM 0·외부 API 0·DB 0).
+# 프롬프트·모델 변경의 누적 Eval셋 회귀 게이트(pytest -m eval)는 별도 워크플로 소관
+# (FDH-176 — LLM 키·비용 상한·경로 필터가 얽혀 이 잡에 섞지 않는다).
+# required check 지정은 레포 CI 문서 확정 시(conventions.md 머지 게이트 매트릭스의 미정 칸).
+name: PR CI
+
+on:
+  pull_request:
+
+concurrency:
+  group: pr-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v7
+
+      - name: uv 설치 (로컬 개발 버전과 동일 계열 고정 — uv.lock 호환)
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.28"
+
+      - name: 의존 설치
+        run: uv sync --frozen
+
+      - name: 린트
+        run: uv run ruff check .
+
+      # ⚠ python -O 변형 금지 — assert가 제거돼 테스트가 초록으로 통과한다(CLAUDE.md).
+      # eval 마커 제외 — 그 스위트는 CI에서 베이스 기준선 주입(YRIS_EVAL_BASE_BASELINE)을
+      # 요구하도록 설계돼 있고(미주입 = 명시 fail, 자기 비교 퇴화 금지), 주입을 갖춘
+      # 전용 회귀 게이트 워크플로(FDH-176)의 몫이다. 로컬 `uv run pytest`는 종전대로 전체.
+      - name: 결정적 테스트
+        run: uv run pytest -m "not eval"

@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+
+# uv
+.venv/
+
+# 환경
+.env
+.env.*
+
+# Eval 결과(답변 본문 포함 — 로컬 전용)
+eval/reports/

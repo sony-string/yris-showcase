@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>채팅 테스트 클라이언트</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --line: #d9dde3; --text: #1d2330; --muted: #5d6675;
+    --accent: #2f5bd3; --ok: #1f7a4d; --bad: #b3261e; --pending: #8a5a00; --notice: #eef2fb;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; }
+  header { display: flex; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
+  header h1 { font-size: 15px; margin: 0; }
+  header .stub { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+  header .server { color: var(--muted); margin-left: auto; }
+  main { display: flex; gap: 12px; padding: 12px 16px; overflow-x: auto; align-items: flex-start; }
+  .panel { flex: 0 0 360px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .row.grow > textarea[name=text] { flex: 1; resize: vertical; }
+  button { font: inherit; padding: 3px 8px; border: 1px solid var(--line); border-radius: 5px; background: #fff; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  input, select, textarea { font: inherit; padding: 3px 5px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+  input[type=number] { width: 64px; }
+  .state { margin-left: auto; font-weight: 600; color: var(--muted); }
+  .state[data-kind=ok] { color: var(--ok); }
+  .state[data-kind=bad] { color: var(--bad); }
+  .messages, .log { list-style: none; margin: 0; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; overflow-y: auto; }
+  .messages { height: 360px; }
+  .messages li { padding: 2px 0; display: flex; gap: 6px; word-break: break-all; }
+  .messages .time { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+  .messages .nick { font-weight: 600; flex: none; }
+  .messages .text { white-space: pre-wrap; }
+  .messages .pending .text { color: var(--pending); }
+  .messages .pending .badge { color: var(--pending); border: 1px solid var(--pending); border-radius: 3px; padding: 0 3px; font-size: 11px; flex: none; }
+  .messages .notice { background: var(--notice); border-radius: 4px; padding: 2px 6px; color: var(--accent); }
+  .messages button.block { margin-left: auto; flex: none; padding: 0 5px; font-size: 11px; }
+  .blocked { color: var(--muted); }
+  .counters b { font-variant-numeric: tabular-nums; }
+  .compare-result { color: var(--muted); }
+  .log { height: 160px; font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+  .log li { white-space: pre-wrap; word-break: break-all; }
+</style>
+</head>
+<body>
+<header>
+  <h1>채팅 테스트 클라이언트</h1>
+  <span class="stub">stub 전용</span>
+  <button id="add-panel" type="button">패널 추가</button>
+  <span class="server">서버 <code id="server"></code></span>
+</header>
+<main id="panels"></main>
+
+<template id="panel-template">
+  <section class="panel">
+    <div class="row">
+      <strong class="title"></strong>
+      <select name="user" aria-label="사용자"></select>
+      <select name="room" aria-label="방"></select>
+      <span class="state">연결 안 됨</span>
+    </div>
+    <div class="row">
+      <button type="button" data-action="connect">연결</button>
+      <button type="button" data-action="disconnect">끊기</button>
+      <button type="button" data-action="reconnect">다시 연결</button>
+    </div>
+    <div class="row blocked">차단 <b class="blocked-count">0</b>명 <code class="blocked-ids"></code></div>
+    <ol class="messages" aria-label="메시지 목록"></ol>
+    <div class="row grow">
+      <textarea name="text" rows="2" placeholder="메시지 (Enter 보내기 · Shift+Enter 줄바꿈)" aria-label="메시지"></textarea>
+      <button type="button" data-action="send">보내기</button>
+    </div>
+    <div class="row">
+      <button type="button" data-action="resend">같은 ID로 다시 보내기</button>
+    </div>
+    <div class="row">
+      <input name="burst-count" type="number" min="1" value="100" aria-label="연속 전송 개수">개
+      <input name="burst-interval" type="number" min="0" value="50" aria-label="연속 전송 간격">ms
+      <button type="button" data-action="burst">연속 전송</button>
+    </div>
+    <div class="row counters">
+      서로 다른 messageId <b class="distinct">0</b> · 중복 저장 <b class="duplicates">0</b>
+      <button type="button" data-action="compare">대조</button>
+      <span class="compare-result"></span>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" name="raw"> 원시 프레임</label>
+      <button type="button" data-action="clearLog">로그 지우기</button>
+    </div>
+    <ol class="log" aria-label="로그"></ol>
+  </section>
+</template>
+
+<script src="vendor/stomp.umd.min.js"></script>
+<script src="app.js"></script>
+<script src="report.js"></script>
+<script src="cleanbot.js"></script>
+</body>
+</html>

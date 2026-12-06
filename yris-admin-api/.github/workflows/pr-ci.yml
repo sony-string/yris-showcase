@@ -1,0 +1,240 @@
+# 경로: .github/workflows/pr-ci.yml
+# 포맷 · 컨벤션 · 테스트 + AI 리뷰(build-test 통과 후에만).
+name: BE CI
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+    branches: [develop, main]   # develop / main 으로 가는 PR에서만
+  push:
+    branches: [develop, main]   # 머지 시 Gradle 캐시 시드(이후 PR이 복원해 콜드빌드 방지)
+
+# 같은 PR에 연속 푸시하면 이전 실행 자동 취소
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # 워크스페이스 배치를 CI에서도 재현한다 — 통합 테스트가 형제 폴더의 스키마 원본을 읽는다.
+    # 그래서 이 레포를 루트가 아니라 yris-admin-api/ 아래로 체크아웃하고, 모든 run을 거기서 돌린다.
+    defaults:
+      run:
+        working-directory: yris-admin-api
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v7
+        with:
+          path: yris-admin-api
+
+      # yris_core 스키마는 소유 레포의 마이그레이션 **원본**을 실행해 만든다(사본을 두지 않는다 —
+      # 두면 스키마 드리프트를 놓친다). 마이그레이션 폴더만 sparse로 받는다.
+      # Java 마이그레이션(V19·V21) 폴더와 닉네임 형식 원문도 받는다 — 테스트 스키마가 그 결과를 맞추고,
+      # 회원 관리의 형식 정규식 사본이 원문과 같은지 대조한다(FDH-296, SPEC-FDH-294-admin-be).
+      # 닉네임 판정 설정의 대조(FDH-329, SPEC-FDH-327-admin-api §3.6): application.yaml 기본값 세 쌍과
+      # users/service 의 Redis 해시 키·칸 리터럴을 읽는다 — 그래서 resources 는 폴더째 받는다.
+      # 봇 시스템 계정의 UUID v7·코드 상한·재발급 상한 사본도 원문(users/service·users/nickname)과 대조한다
+      # (FDH-341, SPEC-FDH-336-admin-be 케이스 19·20). cone 모드라 파일이 아니라 폴더를 적는다.
+      # ⚠ yris-core-api는 private이라 GITHUB_TOKEN으로는 못 받는다 — 레포 시크릿
+      #   WORKSPACE_REPO_TOKEN(yris-core-api 읽기 권한을 가진 PAT 또는 GitHub App 토큰)이 필요하다.
+      - name: 형제 레포 가져오기 (yris-core-api 스키마 원본)
+        uses: actions/checkout@v7
+        with:
+          repository: fact-is-development-gets-healthy/yris-core-api
+          ref: develop
+          path: yris-core-api
+          token: ${{ secrets.WORKSPACE_REPO_TOKEN }}
+          sparse-checkout: |
+            src/main/resources
+            src/main/java/db/migration
+            src/main/java/com/yris/core/users/dto/api/external/request
+            src/main/java/com/yris/core/users/service
+            src/main/java/com/yris/core/users/nickname
+
+      # yris_guide_gen 스키마도 소유 레포의 마이그레이션 원본을 실행해 만든다(어드민이 읽는 contract
+      # 뷰·함수가 그 위에 선다). 같은 이유로 사본을 두지 않는다. 같은 토큰을 쓴다 — 이 레포도 private다.
+      - name: 형제 레포 가져오기 (yris-guide-generator 스키마 원본)
+        uses: actions/checkout@v7
+        with:
+          repository: fact-is-development-gets-healthy/yris-guide-generator
+          ref: develop
+          path: yris-guide-generator
+          token: ${{ secrets.WORKSPACE_REPO_TOKEN }}
+          sparse-checkout: migrations
+
+      # yris_cowatch 표(같이보기 작품·회차, FDH-230)도 소유 레포 yris-cowatch-api의 마이그레이션 원본으로 만든다.
+      # 같은 토큰을 쓴다 — 토큰에 yris-cowatch-api 읽기 권한이 있어야 한다. 표 SQL이 그 레포 develop에
+      # 들어오기 전에는 적재할 .sql이 없어 DB를 쓰는 테스트(test의 DB 슬라이스와 integrationTest 전부)가
+      # 뜨지 않는다(SPEC-FDH-230-api §1·§6.3).
+      # 방 제목 금칙어 단어 파일도 받는다 — 시계 봇 설정 검사의 판정 사본이 원본과 바이트 단위로 같은지 대조한다(FDH-320 LD-17).
+      #
+      # 받는 브랜치: yris-cowatch-api에 이 PR과 같은 이름의 브랜치가 있으면 그 브랜치, 없으면 develop이다.
+      # cowatch 표를 새로 쓰는 기능은 표 마이그레이션(cowatch-api)과 어드민 코드가 같은 이름의 브랜치로 함께 열린다 —
+      # develop만 받으면 표가 develop에 들어가기 전까지 그 기능의 DB 테스트가 뜨지 않는다(FDH-398).
+      # cowatch-api 쪽이 먼저 머지돼 브랜치가 지워지면 develop으로 저절로 돌아간다. 다른 형제는 develop 그대로다.
+      # 있는지는 API로 묻는다 — 이 run은 yris-admin-api 체크아웃 안에서 돌아, git ls-remote는 그 체크아웃이 남긴
+      # GITHUB_TOKEN 인증 헤더를 먼저 보내고 private인 cowatch-api를 「없는 레포」로 받는다.
+      - name: 형제 레포 브랜치 고르기 (yris-cowatch-api)
+        id: cowatch-ref
+        env:
+          GH_TOKEN: ${{ secrets.WORKSPACE_REPO_TOKEN }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          ref=develop
+          if [ -n "$HEAD_REF" ] && gh api --silent \
+              "repos/fact-is-development-gets-healthy/yris-cowatch-api/git/ref/heads/$HEAD_REF"; then
+            ref="$HEAD_REF"
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "yris-cowatch-api 브랜치: $ref"
+
+      - name: 형제 레포 가져오기 (yris-cowatch-api 스키마 원본)
+        uses: actions/checkout@v7
+        with:
+          repository: fact-is-development-gets-healthy/yris-cowatch-api
+          ref: ${{ steps.cowatch-ref.outputs.ref }}
+          path: yris-cowatch-api
+          token: ${{ secrets.WORKSPACE_REPO_TOKEN }}
+          sparse-checkout: |
+            src/main/resources/db/migration
+            src/main/resources/room/moderation
+
+      # yris_chatbot 표(챗봇 기록 조회, FDH-356)는 소유 레포 yris-chatbot-api가 커밋한 스키마 스냅샷
+      # migrations/schema.sql 한 파일로 만든다 — 마이그레이션이 Python(alembic)이라 원본을 그대로 실행할 수 없다(ARCH-FDH-356 §7).
+      # 같은 토큰을 쓴다 — 토큰에 yris-chatbot-api 읽기 권한이 있어야 한다. 스냅샷이 그 레포 develop에 들어오기 전에는
+      # 적재할 파일이 없어 DB를 쓰는 테스트가 뜨지 않는다(SPEC-FDH-356-admin-api §6).
+      - name: 형제 레포 가져오기 (yris-chatbot-api 스키마 스냅샷)
+        uses: actions/checkout@v7
+        with:
+          repository: fact-is-development-gets-healthy/yris-chatbot-api
+          ref: develop
+          path: yris-chatbot-api
+          token: ${{ secrets.WORKSPACE_REPO_TOKEN }}
+          sparse-checkout: migrations
+
+      - name: JDK 25 설치
+        uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: "25"
+
+      - name: Gradle 설정 (의존성·빌드 캐시)
+        # 캐시는 ~/.gradle(Gradle User Home)을 전역 캐시한다. gradlew는 yris-admin-api/ 에 있다.
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          build-root-directory: yris-admin-api
+          # push(develop·main)에선 캐시 저장(시드), PR에선 읽기 전용(캐시 오염 방지)
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: 포맷 검사 (Spotless)
+        run: ./gradlew spotlessCheck
+
+      # 소스셋 목록의 소유자는 Gradle이다 — CI가 태스크를 손으로 나열하면
+      # 새 소스셋(integrationTest·testFixtures)이 무검사로 샌다.
+      - name: 컨벤션 검사 (Checkstyle)
+        run: ./gradlew checkstyleAll
+
+      # 테스트 DB = 전 계층 PostgreSQL(Testcontainers 싱글턴 — 태스크가 스스로 컨테이너를 띄운다).
+      - name: 테스트 (단위·슬라이스)
+        run: ./gradlew test
+
+      # 통합 테스트 — develop·main 대상 PR 모두 실행·게이팅, push(캐시 시드)에선 스킵 (ci.md 확정).
+      - name: 통합 테스트
+        if: ${{ github.event_name == 'pull_request' }}
+        run: ./gradlew integrationTest
+
+  # AI 코드 리뷰 — build-test가 통과해야만 실행(needs). 깨진 PR엔 리뷰 안 함(D-13).
+  # 토글: 리포지토리 Variable `ENABLE_AI_REVIEW`를 'true'로 두면 동작한다.
+  # 필요한 Secret: CLAUDE_CODE_OAUTH_TOKEN(구독 OAuth)
+  # (Gemini 리뷰를 다시 켜면 GEMINI_API_KEY도 필요 — 아래 주석 참고)
+  ai-review:
+    needs: build-test
+    # PR 열 때/다시 열 때/리뷰 준비 시에만 (매 push(synchronize) 제외 → 토큰·쿼터 절약)
+    if: >-
+      ${{ vars.ENABLE_AI_REVIEW == 'true'
+          && github.event_name == 'pull_request'
+          && contains(fromJSON('["opened","reopened","ready_for_review"]'), github.event.action) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write   # 리뷰 코멘트 작성
+      issues: read
+      id-token: write        # Claude OAuth
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Claude 리뷰
+        uses: anthropics/claude-code-action@v1
+        continue-on-error: true   # 리뷰 실패가 CI를 깨뜨리지 않게(advisory)
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          track_progress: true     # 트래킹 코멘트 생성 + PR 컨텍스트 주입
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            이 PR의 변경 diff를 리뷰해줘. 다음을 중점으로 본다.
+            - 버그 가능성, 동시성/트랜잭션 처리 문제
+            - 입력 검증 누락, 예외 처리 누락
+            - API 하위 호환성(OpenAPI 응답 스펙을 깨는 변경)
+            - Spring 관례(레이어 분리, DI, 트랜잭션 경계) 준수
+
+            구체적 이슈는 mcp__github_inline_comment__create_inline_comment 도구를 반드시
+            confirmed: true 옵션과 함께 사용해 인라인 코멘트로 남기고(버퍼링/분류 없이 바로 게시),
+            전반적 총평은 top-level 코멘트로 남겨라.
+          # --model: 리뷰 모델 고정. 인라인 코멘트 게시 도구는 명시적으로 허용해야 실제로 코멘트가 달린다
+          claude_args: |
+            --model claude-sonnet-5
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
+
+      # ──────────────────────────────────────────────────────────────────────
+      # Gemini 리뷰 — 현재 사용하지 않아 주석 처리. 다시 켜려면:
+      #   ① 아래 스텝 주석 해제  ② Secret `GEMINI_API_KEY` 등록
+      #   ③ .gemini/commands/gemini-review.toml 유지 확인
+      # ──────────────────────────────────────────────────────────────────────
+      # - name: Gemini 리뷰
+      #   uses: google-github-actions/run-gemini-cli@v0.1.22
+      #   continue-on-error: true   # 무료 쿼터 소진(429) 등으로 실패해도 CI는 깨지지 않게(advisory)
+      #   env:
+      #     GEMINI_CLI_TRUST_WORKSPACE: "true"            # CI(비대화형)에서 trusted-folder 차단 해제
+      #     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}      # github MCP가 PR 코멘트 작성에 사용
+      #     GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      #   with:
+      #     gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+      #     github_pr_number: ${{ github.event.pull_request.number }}
+      #     # github MCP 서버로 "PR 리뷰 코멘트 작성" 도구를 Gemini에 제공한다
+      #     settings: |-
+      #       {
+      #         "mcpServers": {
+      #           "github": {
+      #             "command": "docker",
+      #             "args": [
+      #               "run", "-i", "--rm",
+      #               "-e", "GITHUB_PERSONAL_ACCESS_TOKEN",
+      #               "ghcr.io/github/github-mcp-server:v0.27.0"
+      #             ],
+      #             "includeTools": [
+      #               "pull_request_read",
+      #               "add_comment_to_pending_review",
+      #               "pull_request_review_write"
+      #             ],
+      #             "env": {
+      #               "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
+      #             }
+      #           }
+      #         }
+      #       }
+      #     # code-review 확장 로드 (리뷰 로직 + 코멘트 게시 + code-review-commons 스킬)
+      #     extensions: |-
+      #       ["https://github.com/gemini-cli-extensions/code-review"]
+      #     # 한국어 커스텀 명령 (.gemini/commands/gemini-review.toml). code-review 확장 기반.
+      #     prompt: '/gemini-review'

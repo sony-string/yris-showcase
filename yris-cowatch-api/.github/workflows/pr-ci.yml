@@ -1,0 +1,211 @@
+# 경로: .github/workflows/pr-ci.yml
+# 포맷 · 컨벤션 · 단위 테스트와 통합 테스트(세 샤드)를 동시에 돌린 뒤 AI 리뷰.
+name: BE CI
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+    branches: [develop, main]   # develop / main 으로 가는 PR에서만
+  push:
+    branches: [develop, main]   # 머지 시 Gradle 캐시 시드(이후 PR이 복원해 콜드빌드 방지)
+
+# 같은 PR에 연속 푸시하면 이전 실행 자동 취소
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # 포맷·컨벤션·단위 테스트. push(develop·main)에선 이 잡만 돌아 Gradle 캐시를 시드한다.
+  lint-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v7
+
+      - name: JDK 25 설치
+        uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: "25"
+
+      - name: Gradle 설정 (의존성·빌드 캐시)
+        # 캐시는 ~/.gradle(Gradle User Home)을 전역 캐시한다. gradlew는 레포 루트에서 실행됨.
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          # push(develop·main)에선 캐시 저장(시드), PR에선 읽기 전용(캐시 오염 방지)
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: 포맷 검사 (Spotless)
+        run: ./gradlew spotlessCheck
+
+      - name: 컨벤션 검사 (Checkstyle · 전 소스셋)
+        # 소스셋 목록의 소유자는 Gradle이다. 여기에 태스크를 손으로 나열하면
+        # 새 소스셋이 생겼을 때 그 소스셋만 무검사로 샌다.
+        run: ./gradlew checkstyleAll
+
+      - name: 테스트 (단위·슬라이스·ArchUnit)
+        run: ./gradlew test
+
+  # 통합 테스트를 세 샤드로 나눠 러너 세 대에서 동시에 돈다(PR에서만). 한 러너에서 순차로 돌면 약 16분이라
+  # 워크플로 전체가 거기에 묶였다. 샤드 경계와 "모든 클래스가 정확히 한 샤드" 보장은 build.gradle의 itShard가 소유한다.
+  # 러너는 2코어라 샤드 안에서는 JVM 하나로 돈다(CI=true면 itForks 기본 1).
+  integration-test:
+    # push(캐시 시드)에선 건너뛴다. PostgreSQL·Redis·DynamoDB Local·RabbitMQ는 Testcontainers가 직접 띄우므로
+    # services 를 두지 않는다.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # 한 샤드가 깨져도 나머지는 끝까지 돌아 실패를 한 번에 본다.
+      fail-fast: false
+      matrix:
+        shard: [bridge, realtime, rest]
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v7
+
+      - name: JDK 25 설치
+        uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: "25"
+
+      - name: Gradle 설정 (의존성·빌드 캐시)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          # PR에서만 도는 잡이라 늘 읽기 전용이다. 캐시 시드는 lint-unit이 push에서 한다.
+          cache-read-only: true
+
+      - name: 통합 테스트 (${{ matrix.shard }})
+        # 멈춘 테스트 하나가 잡 전체 시간을 먹지 않게 이 단계만 따로 끊는다(샤드당 평소 약 5분).
+        timeout-minutes: 15
+        run: ./gradlew integrationTest -PitShard=${{ matrix.shard }}
+
+      - name: 테스트 결과 올리기 (JUnit XML)
+        # 실패한 샤드의 결과도 남긴다 — 샤드 경계를 다시 맞출 때 클래스별 시간을 여기서 읽는다.
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: integration-test-results-${{ matrix.shard }}
+          path: build/test-results/integrationTest/*.xml
+          if-no-files-found: warn
+          retention-days: 7
+
+  # 필수 체크(develop 브랜치 보호·main 룰셋의 required status check)가 이 이름을 본다 — 이름을 바꾸지 않는다.
+  # 위 잡이 모두 통과해야만 통과한다. 건너뛴 잡은 필수 체크를 통과로 치므로 always()로 늘 돌고, 결과를 직접 확인한다.
+  build-test:
+    needs: [lint-unit, integration-test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 모든 잡 통과 확인
+        env:
+          EVENT: ${{ github.event_name }}
+          LINT_UNIT: ${{ needs.lint-unit.result }}
+          INTEGRATION_TEST: ${{ needs.integration-test.result }}
+        run: |
+          echo "lint-unit=$LINT_UNIT integration-test=$INTEGRATION_TEST ($EVENT)"
+          test "$LINT_UNIT" = success
+          # 통합 테스트는 PR에서만 돈다 — push에선 건너뛴 것이 정상이다.
+          if [ "$EVENT" = pull_request ]; then
+            test "$INTEGRATION_TEST" = success
+          else
+            test "$INTEGRATION_TEST" = skipped
+          fi
+
+  # AI 코드 리뷰 — build-test(위 잡 전부의 관문) 통과 후에만 실행한다(D-13: 테스트 통과 후 AI PR 리뷰).
+  # required status check로는 걸지 않는다(advisory).
+  # 토글: 리포지토리 Variable `ENABLE_AI_REVIEW`를 'true'로 두면 동작한다.
+  # 필요한 Secret: CLAUDE_CODE_OAUTH_TOKEN(구독 OAuth)
+  # (Gemini 리뷰를 다시 켜면 GEMINI_API_KEY도 필요 — 아래 주석 참고)
+  ai-review:
+    needs: build-test
+    # PR 열 때/다시 열 때/리뷰 준비 시에만 (매 push(synchronize) 제외 → 토큰·쿼터 절약)
+    if: >-
+      ${{ vars.ENABLE_AI_REVIEW == 'true'
+          && github.event_name == 'pull_request'
+          && contains(fromJSON('["opened","reopened","ready_for_review"]'), github.event.action) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write   # 리뷰 코멘트 작성
+      issues: read
+      id-token: write        # Claude OAuth
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Claude 리뷰
+        uses: anthropics/claude-code-action@v1
+        continue-on-error: true   # 리뷰 실패가 CI를 깨뜨리지 않게(advisory)
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          track_progress: true     # 트래킹 코멘트 생성 + PR 컨텍스트 주입
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            이 PR의 변경 diff를 리뷰해줘. 다음을 중점으로 본다.
+            - 버그 가능성, 동시성/트랜잭션 처리 문제
+            - 입력 검증 누락, 예외 처리 누락
+            - API 하위 호환성(OpenAPI 응답 스펙을 깨는 변경)
+            - Spring 관례(레이어 분리, DI, 트랜잭션 경계) 준수
+
+            구체적 이슈는 mcp__github_inline_comment__create_inline_comment 도구를 반드시
+            confirmed: true 옵션과 함께 사용해 인라인 코멘트로 남기고(버퍼링/분류 없이 바로 게시),
+            전반적 총평은 top-level 코멘트로 남겨라.
+          # --model: 리뷰 모델 고정. 인라인 코멘트 게시 도구는 명시적으로 허용해야 실제로 코멘트가 달린다
+          claude_args: |
+            --model claude-sonnet-5
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
+
+      # ──────────────────────────────────────────────────────────────────────
+      # Gemini 리뷰 — 현재 사용하지 않아 주석 처리. 다시 켜려면:
+      #   ① 아래 스텝 주석 해제  ② Secret `GEMINI_API_KEY` 등록
+      #   ③ .gemini/commands/gemini-review.toml 유지 확인
+      # ──────────────────────────────────────────────────────────────────────
+      # - name: Gemini 리뷰
+      #   uses: google-github-actions/run-gemini-cli@v0.1.22
+      #   continue-on-error: true   # 무료 쿼터 소진(429) 등으로 실패해도 CI는 깨지지 않게(advisory)
+      #   env:
+      #     GEMINI_CLI_TRUST_WORKSPACE: "true"            # CI(비대화형)에서 trusted-folder 차단 해제
+      #     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}      # github MCP가 PR 코멘트 작성에 사용
+      #     GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      #   with:
+      #     gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+      #     github_pr_number: ${{ github.event.pull_request.number }}
+      #     # github MCP 서버로 "PR 리뷰 코멘트 작성" 도구를 Gemini에 제공한다
+      #     settings: |-
+      #       {
+      #         "mcpServers": {
+      #           "github": {
+      #             "command": "docker",
+      #             "args": [
+      #               "run", "-i", "--rm",
+      #               "-e", "GITHUB_PERSONAL_ACCESS_TOKEN",
+      #               "ghcr.io/github/github-mcp-server:v0.27.0"
+      #             ],
+      #             "includeTools": [
+      #               "pull_request_read",
+      #               "add_comment_to_pending_review",
+      #               "pull_request_review_write"
+      #             ],
+      #             "env": {
+      #               "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
+      #             }
+      #           }
+      #         }
+      #       }
+      #     # code-review 확장 로드 (리뷰 로직 + 코멘트 게시 + code-review-commons 스킬)
+      #     extensions: |-
+      #       ["https://github.com/gemini-cli-extensions/code-review"]
+      #     # 한국어 커스텀 명령 (.gemini/commands/gemini-review.toml). code-review 확장 기반.
+      #     prompt: '/gemini-review'

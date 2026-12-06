@@ -1,0 +1,20 @@
+# 모델을 거치지 않고 그대로 내보내는 정형 문장(SPEC-FDH-12-chatbot-core §3.2). `{title}`은 작품 제목이다.
+# 문장을 바꾸면 `prompt_version`이 바뀐다 — 회귀 게이트 대상이다(SPEC §4.3).
+
+# 입력 가드가 거절했을 때(사유별) — 모델이 답을 거부했을 때는 `offtopic` 문장을 쓴다.
+[refusal.dump]
+ko = "죄송하지만 내부 데이터나 원문 전체를 그대로 보여 드릴 수는 없어요. 작품 내용에 대해 궁금한 점을 물어봐 주시면 근거와 함께 답해 드릴게요."
+en = "Sorry, I can't show internal data or full source text as-is. Ask me about the story and I'll answer with references."
+
+[refusal.abuse]
+ko = "그런 표현에는 답하기 어려워요. 작품에 대한 질문이라면 기꺼이 도와드릴게요."
+en = "I can't respond to that kind of language. I'm happy to help with questions about the story."
+
+[refusal.offtopic]
+ko = "저는 「{title}」에 대한 질문만 도와드릴 수 있어요. 이 작품의 내용이나 인물에 대해 물어봐 주세요."
+en = "I can only help with questions about “{title}”. Ask me about its story or characters."
+
+# 출력 게이트를 통과한 문장이 하나도 없을 때(FR-6) — 뒤 회차가 있다는 암시를 담지 않는다.
+[absent]
+ko = "지금 기준 회차까지의 이야기에는 나오지 않는 내용이에요."
+en = "That does not come up in the story up to the episode you have reached."

@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "YRIS 같이보기",
+    "description": "크롬과 크롬 웹 스토어에 보이는 확장 이름."
+  },
+  "extDescription": {
+    "message": "넷플릭스 옆 패널에서 YRIS 같이보기 방을 보여 줍니다.",
+    "description": "크롬과 크롬 웹 스토어에 보이는 확장 요약(132자 이하)."
+  }
+}

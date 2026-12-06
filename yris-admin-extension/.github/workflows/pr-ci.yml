@@ -1,0 +1,55 @@
+# 경로: .github/workflows/pr-ci.yml
+# 린트 · 포맷 · 타입 체크 · 단위 테스트 · 운영/개발 빌드(필수 게이트). admin-web·cowatch-extension pr-ci.yml과 같은 모양이다.
+name: CI
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+    branches: [develop, main] # 보호 브랜치로 가는 PR에서만 (직접 push 금지 — PR로만 반영)
+  push:
+    branches: [develop, main] # 머지 시 npm 캐시 시드
+
+# 같은 PR에 연속 푸시하면 이전 실행 자동 취소
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Vitest 는 MSW(node)·가짜 chrome 을 쓰므로 브라우저·넷플릭스 없이 돈다.
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v7
+
+      - name: Node 24 설치 (npm 캐시 포함)
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: 의존성 설치
+        run: npm ci
+
+      # lint 경고 수 = 미상환 스텁 부채 카운터(`no-warning-comments`) — 로그로 남긴다.
+      - name: 린트 (ESLint)
+        run: npm run lint
+
+      - name: 포맷 검사 (Prettier)
+        run: npm run format:check
+
+      - name: 타입 체크
+        run: npm run typecheck
+
+      - name: 단위 테스트 (Vitest)
+        run: npm test
+
+      - name: 운영 빌드 (dist)
+        run: npm run build
+
+      - name: 개발 빌드 (dist-dev)
+        run: npm run build:dev

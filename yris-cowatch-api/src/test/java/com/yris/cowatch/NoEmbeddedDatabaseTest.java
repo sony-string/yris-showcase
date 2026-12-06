@@ -1,0 +1,28 @@
+package com.yris.cowatch;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.yris.cowatch.testsupport.EmbeddedDatabaseDrivers;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/**
+ * 임베디드 DB 재유입 차단({@code build.gradle}의 exclude)에 자동 보증을 붙인다.
+ *
+ * <p>{@code test} 소스셋의 런타임 클래스패스를 검사한다. 통합 소스셋 대응분은 {@code NoEmbeddedDatabaseIT}.
+ */
+class NoEmbeddedDatabaseTest {
+
+  @Test
+  @DisplayName("test 런타임 클래스패스에 임베디드 DB 드라이버가 없다")
+  void noEmbeddedDriverOnClasspath() {
+    assertThat(EmbeddedDatabaseDrivers.presentOnClasspath())
+        .as(
+            """
+            임베디드 DB 드라이버가 클래스패스에 올라왔다.
+            build.gradle 의 configurations.configureEach exclude 가 지워졌거나 전이 의존으로 딸려왔다 —
+            컨테이너를 못 받은 테스트가 부팅 실패 대신 인메모리 DB 위에서 조용히 초록으로 통과하게 된다.
+            """)
+        .isEmpty();
+  }
+}

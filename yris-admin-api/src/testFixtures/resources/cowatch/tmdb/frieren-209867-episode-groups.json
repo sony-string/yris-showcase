@@ -1,0 +1,40 @@
+{
+ "id": 209867,
+ "results": [
+  {
+   "id": "69b0121aa45e0d35504ebcd0",
+   "name": "Absolute Order",
+   "type": 2,
+   "episode_count": 63,
+   "group_count": 3
+  },
+  {
+   "id": "696a7b974aca138d0ad7e833",
+   "name": "Story Arcs",
+   "type": 5,
+   "episode_count": 38,
+   "group_count": 7
+  },
+  {
+   "id": "679231eba8ce3489ceb57efc",
+   "name": "Seasons",
+   "type": 6,
+   "episode_count": 64,
+   "group_count": 3
+  },
+  {
+   "id": "64f988c1ffc9de00c4a24917",
+   "name": "Cours",
+   "type": 7,
+   "episode_count": 38,
+   "group_count": 3
+  },
+  {
+   "id": "696d1cdafd292183b8dcb22d",
+   "name": "剧集",
+   "type": 7,
+   "episode_count": 64,
+   "group_count": 3
+  }
+ ]
+}

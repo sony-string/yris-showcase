@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "csh-fe/deduction-board",
+  "title": "FE · 증거/추론 보드 (Deduction Board)",
+  "description": "단서와 해소 delta를 열별로 재구성한 추론 보드 view. 보드 헤더 라벨(「증거/추론 보드」)은 **FE 고정 라벨**이라 payload에 싣지 않는다 — 보드 한 장은 여러 대상의 사실을 모으는 집계 표면이라 단일 제목·부제가 항상 내용과 어긋난다.",
+  "type": "object",
+  "required": ["columns"],
+  "additionalProperties": false,
+  "properties": {
+    "scope": {
+      "type": "string",
+      "description": "이 보드가 다루는 대상(인물·사건·수수께끼). 열 항목은 이 대상에 귀속된 것만 담는다."
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fact": { "type": "integer", "minimum": 0 },
+        "evidence": { "type": "integer", "minimum": 0 },
+        "inference": { "type": "integer", "minimum": 0 },
+        "suspicion": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "columns": {
+      "type": "object",
+      "description": "증거/추론 4열. **4열 항목 수의 합**이 운영 상한을 넘지 않도록 파이프라인이 절단한다(열 사이 균등 배분 후 각 열의 최신부터 남긴다 — 한 열이 다른 열을 굶기지 않는다). `meta`의 열별 카운트는 절단 후 값이다. FE는 받은 개수를 그대로 렌더한다. `inference`(사실·정황에서 끌어낸 추론)는 근거가 없으면 비는 것이 정상이라 **선택 열**이며, FE는 부재와 빈 배열을 같게 렌더한다.",
+      "required": ["fact", "evidence", "suspicion"],
+      "additionalProperties": false,
+      "properties": {
+        "fact": { "$ref": "#/$defs/column" },
+        "evidence": { "$ref": "#/$defs/column" },
+        "inference": { "$ref": "#/$defs/column" },
+        "suspicion": { "$ref": "#/$defs/column" }
+      }
+    }
+  },
+  "$defs": {
+    "column": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["title"],
+        "additionalProperties": false,
+        "properties": {
+          "title": { "type": "string" },
+          "detail": { "type": "string" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "csh-fe/character-graph",
+  "title": "FE · 인물 관계도 (Character Graph)",
+  "description": "이름 resolve, 관련도 선택, 이미지 reveal gate, 시즌 헤더 보정이 끝난 인물 관계도 view.",
+  "type": "object",
+  "required": [
+    "animeTitle",
+    "seasonId",
+    "episodeId",
+    "episodeAbsolute",
+    "characters",
+    "relationType",
+    "relationLine"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "animeTitle": {
+      "type": "string"
+    },
+    "seasonId": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "표시용 시즌 번호"
+    },
+    "episodeId": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "시즌 내 표시용 회차 번호"
+    },
+    "episodeAbsolute": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "파이프라인의 연속 회차 경계 N"
+    },
+    "imageMode": {
+      "type": "string",
+      "enum": [
+        "image",
+        "text"
+      ],
+      "description": "이미지 입력이 주입된 경우의 렌더 모드. 부재하면 legacy text 모드로 해석한다. 이 마커는 뷰 전체의 힌트일 뿐이고 **폴백 판단은 인물 단위**다 — `imageMode`가 image여도 `image`가 없는 인물은 폴백으로 렌더한다(`color` 설명). 서빙 계층이 이미지 노출 OFF로 `image` 필드를 전부 걷어낼 때는 이 마커도 함께 뺀다."
+    },
+    "characters": {
+      "type": "array",
+      "minItems": 1,
+      "description": "인물 노드 배열. 배열 순서 = 항목이 나온 회차의 오름차순(파이프라인 보장). FE는 받은 순서 그대로 렌더하며 재정렬하지 않는다. **노드 수는 목표치로 관리**된다: 경계 인접 최근 창에 등장한 인물을 먼저 싣고 그 인물의 1-hop 관계 대상으로 목표치까지 채운다. 목표는 상한이 아니라서 최근 창 인물만으로 목표를 넘으면 그 인물들은 전부 실린다(방금 나온 인물이 관계도에서 빠지지 않는다). 노출되지 않은 인물로 향하는 관계 간선은 제거된다.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "alias",
+          "groupTag",
+          "description",
+          "subDescription",
+          "relations"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "alias": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^/\\s][^\\s]*$",
+            "not": {
+              "pattern": "://"
+            },
+            "description": "reveal gate를 통과한 캐릭터 이미지의 **S3 객체 키**다 — 완성 URL이 아니다(예: `character/21/21:character:frieren.3f9a1c2b7d8e4f60.img` — 마지막 세그먼트는 바이트 콘텐츠 해시로, 키가 작품·캐릭터 이름만으로 조립되지 않게 한다). 자산 테이블·물질화 뷰 payload·게시본 어느 저장 계층에도 URL을 담지 않고 키만 싣는다(배포 도메인은 데이터가 아니라 구성값이라, 도메인·CDN 교체가 저장값 백필을 부르지 않는다). 키에 배포 도메인을 붙여 브라우저가 부를 URL로 만드는 주체는 **백엔드 서빙 계층**(어드민·코어)이며, 이미지 노출 설정이 켜져 있을 때만 변환해 내려보내고 꺼져 있으면 이 필드를 뺀 채 내려보낸다. 필드가 없는 경우 — 이미지 미확보·인물 매칭 실패 / reveal 회차 이전 / 수집 토글 비활성 / 서빙 노출 OFF. 어느 경우든 FE는 폴백으로 렌더한다(`color` 설명)."
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#",
+            "description": "인물 노드의 표시 색. 값이 있으면 그대로 쓰고, **없으면 FE가 표시명(`name`)에서 결정적으로 파생한다** — 같은 인물이 회차·재조회마다 다른 색이 되면 안 되므로 난수·렌더 순서 기반 배정을 쓰지 않는다. 이 색이 이미지 폴백의 재료다: `image`가 없는 인물은 이미지 자리에 표시명 글자와 이 색으로 렌더한다. `name`은 필수 필드라 **폴백 재료는 이미지 유무·노출 설정과 무관하게 항상 payload에 있다**."
+          },
+          "x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "groupTag": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": {
+            "type": "string"
+          },
+          "subDescription": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "title",
+                "content"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "content": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "relations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "characterName",
+                "tag",
+                "description"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "characterName": {
+                  "type": "string"
+                },
+                "tag": {
+                  "type": "array",
+                  "minItems": 2,
+                  "items": {
+                    "type": "string"
+                  },
+                  "contains": {
+                    "enum": [
+                      "호감",
+                      "적대",
+                      "중립",
+                      "복합",
+                      "Affinity",
+                      "Hostility",
+                      "Neutral",
+                      "Mixed"
+                    ]
+                  },
+                  "minContains": 1,
+                  "maxContains": 1,
+                  "description": "간선 태그 — **두 축이 함께 실린다**. ① 관계선 축(감정): `relationLine` 범례의 의미 키 **정확히 하나**가 반드시 들어간다(뷰 언어를 따른다 — ko 4종·en 4종). FE는 이 값으로 간선의 선 모양을 고른다. ② 관계 종류 축: 두 인물이 무슨 사이인지 가리키는 태그 **최소 하나**(동료·스승·가족·적 등 — 작품마다 열리는 자유 어휘이며 `relationType` 범례가 이 값들에서 도출된다). FE는 이 값으로 간선 색을 고른다. 두 축 중 하나라도 빠지면 간선을 그릴 수 없어 파이프라인이 그 뷰를 격리한다."
+                },
+                "description": {
+                  "type": "string",
+                  "description": "간선 클릭 시 표시하는 this → characterName 방향의 관계 설명"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "relationType": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "color",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "type": "string",
+            "pattern": "^#"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "relationLine": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "zigzag",
+              "dashed",
+              "dotted"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "enum": [
+              "호감",
+              "적대",
+              "중립",
+              "복합",
+              "Affinity",
+              "Hostility",
+              "Neutral",
+              "Mixed"
+            ],
+            "description": "감정 선 의미 키 — 범례 라벨은 뷰 언어를 따른다(ko 4종·en 4종, type이 분기 축)"
+          }
+        }
+      }
+    }
+  }
+}

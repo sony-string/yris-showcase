@@ -1,0 +1,47 @@
+{"id": "696a7b974aca138d0ad7e833", "name": "Story Arcs", "type": 5, "groups": [
+ {"id": "696a7ba2cfa9fb53e8d7e890", "name": "Beyond Journey's End", "order": 1, "episodes": [
+   {"season_number": 1, "episode_number": 1, "order": 0, "show_id": 209867},
+   {"season_number": 1, "episode_number": 2, "order": 1, "show_id": 209867},
+   {"season_number": 1, "episode_number": 3, "order": 2, "show_id": 209867},
+   {"season_number": 1, "episode_number": 4, "order": 3, "show_id": 209867},
+   {"season_number": 1, "episode_number": 5, "order": 4, "show_id": 209867},
+   {"season_number": 1, "episode_number": 6, "order": 5, "show_id": 209867}]},
+ {"id": "696a7badcfa9fb53e8d7e892", "name": "Aura the Guillotine", "order": 2, "episodes": [
+   {"season_number": 1, "episode_number": 7, "order": 0, "show_id": 209867},
+   {"season_number": 1, "episode_number": 8, "order": 1, "show_id": 209867},
+   {"season_number": 1, "episode_number": 9, "order": 2, "show_id": 209867},
+   {"season_number": 1, "episode_number": 10, "order": 3, "show_id": 209867},
+   {"season_number": 1, "episode_number": 11, "order": 4, "show_id": 209867}]},
+ {"id": "696a7bb68ee55153c1dc8a09", "name": "Travels to Äußerst", "order": 3, "episodes": [
+   {"season_number": 1, "episode_number": 12, "order": 0, "show_id": 209867},
+   {"season_number": 1, "episode_number": 13, "order": 1, "show_id": 209867},
+   {"season_number": 1, "episode_number": 14, "order": 2, "show_id": 209867},
+   {"season_number": 1, "episode_number": 15, "order": 3, "show_id": 209867},
+   {"season_number": 1, "episode_number": 16, "order": 4, "show_id": 209867},
+   {"season_number": 1, "episode_number": 17, "order": 5, "show_id": 209867}]},
+ {"id": "696a7beb556e436244d66d19", "name": "First-Class Mage Exam", "order": 4, "episodes": [
+   {"season_number": 1, "episode_number": 18, "order": 0, "show_id": 209867},
+   {"season_number": 1, "episode_number": 19, "order": 1, "show_id": 209867},
+   {"season_number": 1, "episode_number": 20, "order": 2, "show_id": 209867},
+   {"season_number": 1, "episode_number": 21, "order": 3, "show_id": 209867},
+   {"season_number": 1, "episode_number": 22, "order": 4, "show_id": 209867},
+   {"season_number": 1, "episode_number": 23, "order": 5, "show_id": 209867},
+   {"season_number": 1, "episode_number": 24, "order": 6, "show_id": 209867},
+   {"season_number": 1, "episode_number": 25, "order": 7, "show_id": 209867},
+   {"season_number": 1, "episode_number": 26, "order": 8, "show_id": 209867},
+   {"season_number": 1, "episode_number": 27, "order": 9, "show_id": 209867},
+   {"season_number": 1, "episode_number": 28, "order": 10, "show_id": 209867}]},
+ {"id": "696a7bfc3e9f49eb00dc8703", "name": "Continued Northern Travels", "order": 5, "episodes": [
+   {"season_number": 1, "episode_number": 29, "order": 0, "show_id": 209867},
+   {"season_number": 1, "episode_number": 30, "order": 1, "show_id": 209867},
+   {"season_number": 1, "episode_number": 31, "order": 2, "show_id": 209867},
+   {"season_number": 1, "episode_number": 32, "order": 3, "show_id": 209867},
+   {"season_number": 1, "episode_number": 33, "order": 4, "show_id": 209867}]},
+ {"id": "69c6b7122bfa08bf7908ad0f", "name": "Divine Revolte", "order": 6, "episodes": [
+   {"season_number": 1, "episode_number": 34, "order": 0, "show_id": 209867},
+   {"season_number": 1, "episode_number": 35, "order": 1, "show_id": 209867},
+   {"season_number": 1, "episode_number": 36, "order": 2, "show_id": 209867}]},
+ {"id": "69c6b740fb596c521d89c231", "name": "Golden Land", "order": 7, "episodes": [
+   {"season_number": 1, "episode_number": 37, "order": 0, "show_id": 209867},
+   {"season_number": 1, "episode_number": 38, "order": 1, "show_id": 209867}]}
+]}

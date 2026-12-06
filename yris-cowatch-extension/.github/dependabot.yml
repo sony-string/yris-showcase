@@ -1,0 +1,50 @@
+# 경로: .github/dependabot.yml
+# npm 의존성과 GitHub Actions 버전을 주기적으로 업데이트한다.
+# 소규모 팀의 PR 부담을 줄이기 위해 minor/patch는 그룹으로 묶는다.
+version: 2
+updates:
+  # npm 프로젝트 (레포 루트)
+  - package-ecosystem: npm
+    directory: /
+    # D-13 2단 병합 — 의존성 PR은 develop으로 받는다.
+    target-branch: 'develop'
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # TypeScript 7 은 typescript-eslint 가 로드 시점에 throw 한다(peer `<6.1.0`).
+      # ESLint 는 conventions.md §9 확정 사항이라 TS 쪽이 양보한다 — 레포 CLAUDE.md 참고.
+      # typescript-eslint 가 TS 7 을 지원하면 이 항목을 지우고 함께 올린다.
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+      # eslint-plugin-jsx-a11y@6 의 peer 가 eslint `^9` 까지다.
+      - dependency-name: eslint
+        update-types:
+          - version-update:semver-major
+      - dependency-name: '@eslint/js'
+        update-types:
+          - version-update:semver-major
+    labels:
+      - dependencies
+
+  # GitHub Actions 워크플로(.github/workflows)
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: 'develop'
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      actions-minor-patch:
+        update-types:
+          - minor
+          - patch
+    labels:
+      - dependencies
+      - ci

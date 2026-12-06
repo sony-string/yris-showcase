@@ -1,0 +1,44 @@
+# 가이드 챗봇 답변 엔진의 모델과 상한 — ARCH-FDH-12 LD-13, SPEC-FDH-12-chatbot-core §3.3.
+#
+# 이 파일은 이미지에 실린다(Dockerfile). 경로는 환경변수 `YRIS_CHAT_CONFIG_PATH`다. 코드에 기본값이 없다 —
+# 키가 빠지거나 값이 비면 서버는 기동하지 않고 빠진 키 이름만 로그에 남긴다.
+# 값을 바꾸는 PR은 회귀 게이트 대상이다(SPEC §4.3 — 누적 Eval셋 전체 재실행, 갱신된 `evalset/guide_chat/baseline.json` 첨부).
+#
+# 모델 이름은 이 파일에만 적는다 — 코드 · 시험 기대값 · 문서에는 적지 않는다. `turn.model` ·
+# `turn.embedding_model`에 여기 적은 이름이 그대로 남고, `model_price.model`과 글자 그대로 같아야 단가 행이 붙는다.
+
+[loop]
+model = "gpt-6-luna"        # 루프 모델(Agents SDK · Responses API)
+reasoning_effort = "medium" # 추론 강도 — 비우면 기동하지 않는다(미지정 시 단정 오답, LD-13)
+max_rounds = 3              # 도구 라운드 상한 — 채우면 도구를 숨겨 모은 근거로 답하게 한다
+max_output_tokens = 4000    # LLM 콜 하나의 출력 상한(추론 포함) — 입력 가드 · 요약 콜에도 건다
+
+[guard]
+model = "gpt-6-luna"        # 입력 가드 분류 콜
+
+[summary]
+model = "gpt-6-luna"        # 롤링 요약
+
+[translate]
+model = "gpt-6-luna"        # 자막 사실 한글화(색인 배치)
+
+[judge]
+model = "gpt-6-sol"         # Eval 채점 전용 — 루프 모델과 다른 모델을 쓴다(SPEC §5)
+
+[embed]
+model = "text-embedding-3-large" # 질의 · 자막 임베딩 — 코퍼스 `embedding.model`과 같아야 한다
+
+[tools]
+max_result_chars = 12000    # 도구 결과 하나의 글자 상한(넘으면 잘라 「잘림」을 덧붙인다)
+max_total_chars = 60000     # 한 턴 누적 상한(닿으면 이후 호출은 「결과 예산을 다 썼다」)
+
+[search]
+top_k = 8                   # 검색 결과 수
+min_subtitle = 2            # 융합 결과의 자막 하한
+max_source_lines = 6        # 델타 히트 하나에 붙이는 인용 원문 줄
+
+# 🔴 아래 셋은 스테이징 실측 전까지의 출발점이다(LD-22).
+[llm]
+call_timeout_s = 30         # 콜 무응답(연결 · 비스트리밍 응답)
+chunk_gap_s = 20            # 스트리밍 응답의 청크 간격
+max_retries = 2             # 요청 수준 재시도(OpenAI 클라이언트)

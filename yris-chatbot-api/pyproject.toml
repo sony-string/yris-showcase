@@ -1,0 +1,70 @@
+[project]
+name = "yris-chatbot-api"
+version = "0.1.0"
+description = "회차 추론 챗봇 서버 — 접수·대화 조회·한도·작업 실행 (SDD 정본: yris-docs/story/fdh-112-회차-추론-챗봇)"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20.0",
+    "ddtrace>=4.15.5",
+    "fastapi>=0.141.1",
+    "httpx>=0.28.1",
+    "langfuse>=4.16.0",
+    "openai>=3.24.0",
+    "openai-agents>=0.23.1",
+    "psycopg-pool>=3.2",
+    "psycopg[binary]>=3.2",
+    "redis>=8.1.0",
+    "uvicorn>=0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "pyyaml>=6.0.3",
+    "ruff>=0.16.9",
+]
+
+[tool.uv]
+# 앱 패키지는 wheel로 설치하지 않는다 — uvicorn이 작업 디렉터리의 `app`을 import한다.
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# 유닛 테스트 규약은 yris-guide-generator와 같다(CLAUDE.md):
+#  - verbosity_assertions = 2 : dict/dataclass 비교 절단 방지.
+#  - bare assert 단일, `python -O` 실행 금지 — 실행 명령은 항상 `uv run pytest`.
+verbosity_assertions = 2
+addopts = "-ra --strict-markers --strict-config"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+asyncio_default_test_loop_scope = "function"
+markers = [
+    "redis: 실 Redis 7.0 계열이 필요한 시험(로컬 전용 — YRIS_TEST_REDIS_URL 미설정 시 skip, PR CI·태그 배포 시험은 뺀다).",
+    "case(n): SPEC-FDH-112-api §4 케이스 id(정수 또는 \"92b\" 같은 문자열, 여러 개 가능) — 커버리지 대조용.",
+    "eval: 모델 층 Eval(실 API, 로컬 전용) — PR CI·태그 배포 시험은 `-m \"not eval and not redis and not pg\"`로 뺀다.",
+    "engine_case(n): SPEC-FDH-112-engine §4.3 케이스 번호(여러 개 가능) — 커버리지 대조용(ENGINE_CASE_MAP.md).",
+    "pg: 근거 뷰가 적재된 실 PostgreSQL이 필요한 시험(로컬 전용 — YRIS_TEST_PG_DSN 미설정 시 skip, PR CI·태그 배포 시험은 뺀다).",
+]
+
+[tool.ruff]
+target-version = "py312"
+# 한글 주석·docstring 밀도를 고려한 yris-guide-generator 표준.
+line-length = 110
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PL", "RUF"]
+ignore = [
+    "PLR2004", # 테스트·계약의 매직 넘버(순번·상태 코드)는 의도적.
+    "RUF001",  # 한글 주석의 유사 문자 경고 비활성.
+    "RUF002",
+    "RUF003",
+    "PLR0913", # 서비스 생성자·Lua 래퍼는 명시 kwargs가 계약.
+    "PLC0415", # 지연 import 의도적(엔진 패키지 적재).
+    "PLR0911", # 판정 분기의 다중 return 허용.
+    "PLR0912", # 상동(분기 수).
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLR0913", "PLR2004", "PLR0915", "PLR0917"]

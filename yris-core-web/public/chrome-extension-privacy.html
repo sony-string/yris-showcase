@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy Policy – YRIS Watch Together (Chrome extension)</title>
+    <meta
+      name="description"
+      content="What the YRIS Watch Together Chrome extension collects, how it is used, stored, and shared, and with whom."
+    />
+    <style>
+      :root {
+        --bg: #ffffff;
+        --fg: #1f1f24;
+        --muted: #5d5d68;
+        --line: #e3e3ea;
+        --accent: #6b4fd8;
+        --tbl: #f6f5fb;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #16161b;
+          --fg: #ececf1;
+          --muted: #a5a5b3;
+          --line: #2e2e38;
+          --accent: #a996ff;
+          --tbl: #1f1f27;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.65 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          'Noto Sans KR',
+          sans-serif;
+      }
+      main {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 32px 16px 64px;
+      }
+      h1 {
+        font-size: 1.7rem;
+        line-height: 1.3;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 1.2rem;
+        margin: 40px 0 8px;
+        padding-top: 8px;
+        border-top: 1px solid var(--line);
+      }
+      h3 {
+        font-size: 1rem;
+        margin: 20px 0 4px;
+      }
+      p,
+      li {
+        margin: 6px 0;
+      }
+      ul {
+        padding-left: 22px;
+      }
+      a {
+        color: var(--accent);
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 10px 0;
+        font-size: 0.93rem;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+      }
+      th {
+        background: var(--tbl);
+      }
+      td ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+      code {
+        font-size: 0.9em;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>
+        Privacy Policy for the “YRIS 같이보기” (YRIS Watch Together) Chrome
+        extension
+      </h1>
+      <p class="meta">
+        Last updated: October 29, 2026 · Extension ID:
+        <code>bfeeeonfknhgbggnaimejilgfcbengpn</code><br />
+        Operator: YRIS Operations Team · Contact:
+        <a href="mailto:yris.anime@gmail.com">yris.anime@gmail.com</a>
+      </p>
+
+      <p>
+        This page explains what user data the Chrome extension “YRIS 같이보기”
+        (the “extension”) collects, how we use it, how long we keep it, and with
+        whom we share it. It is part of the YRIS Privacy Policy. The full
+        policy, which also covers the YRIS website, is at
+        <a href="https://yris.live/policies/privacy-policy"
+          >https://yris.live/policies/privacy-policy</a
+        >
+        (Korean and English; the Korean text governs).
+      </p>
+
+      <h2>1. What the extension does</h2>
+      <p>
+        The extension shows a YRIS Watch Together room in Chrome’s side panel,
+        next to a Netflix tab. It works for users signed in to YRIS, and for
+        guests aged 14 or older who joined Watch Together on yris.live without
+        signing in.
+      </p>
+      <ul>
+        <li>
+          <strong>Playback sync</strong>: the room host’s Netflix playback is
+          the reference, and each participant’s Netflix player follows it.
+        </li>
+        <li>
+          <strong>Room chat</strong>: messages of up to 200 characters,
+          reporting a message, blocking (members only), and “CleanChat”, which
+          hides messages the server marked as profanity (called “Cleanbot” in
+          version 2 of the full policy).
+        </li>
+        <li>
+          <strong>Participants</strong>: the participant and viewer lists. The
+          host can remove a participant from the room.
+        </li>
+        <li>
+          <strong>Guide chatbot</strong>: a “Chatbot” tab that answers questions
+          about the story of the title, using only YRIS guide content up to the
+          episode the room is watching.
+        </li>
+        <li>
+          <strong>Settings</strong>: panel language (Korean or English) and dark
+          mode.
+        </li>
+      </ul>
+
+      <h2>2. Data the extension collects</h2>
+      <p>
+        The extension collects or processes only the data below, and only to
+        provide the features in Section 1. Categories follow the Chrome Web
+        Store’s user data categories.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <tr>
+            <th>Category</th>
+            <th>Data</th>
+            <th>When and why</th>
+          </tr>
+          <tr>
+            <td>Personally identifiable information</td>
+            <td>
+              <ul>
+                <li>
+                  Your YRIS member ID (a random identifier, not your email
+                  address), nickname, and identification code. To show other
+                  participants, the extension also receives their member IDs,
+                  nicknames, and identification codes.
+                </li>
+                <li>
+                  Your YRIS visitor number: a random number in the cookie
+                  <code>yris_vid</code> that <code>api.yris.live</code> sets. It
+                  is not made from device information or your IP address and is
+                  not linked to your name or email address. yris.live uses the
+                  same number.
+                </li>
+                <li>
+                  If you use the extension as a guest: a random guest number,
+                  and a nickname and identification code set at random for each
+                  room. The extension receives the same for other guests in the
+                  room.
+                </li>
+              </ul>
+            </td>
+            <td>
+              Member ID (or guest number): when you sign in and when you join a
+              room, to show who wrote each message and who is in the room.
+              Visitor number: sent with Watch Together, Guide chatbot, and
+              sign-in renewal requests, so that the website and the extension
+              are counted as the same visitor in usage event records (User
+              activity below)
+            </td>
+          </tr>
+          <tr>
+            <td>Authentication information</td>
+            <td>
+              The YRIS sign-in cookie <code>yris_rt</code>. The extension sends
+              it only to <code>api.yris.live</code> to get an access token that
+              is valid for 10 minutes; the server replaces the cookie each time.
+              The access token is sent with each request to YRIS servers. If you
+              are not signed in, the YRIS guest cookie
+              <code>yris_grt</code> (set when you join as a guest on yris.live):
+              the extension sends it only to <code>api.yris.live</code> to get a
+              guest access token valid for 10 minutes, which is sent only to the
+              Watch Together server.
+            </td>
+            <td>
+              To carry over the sign-in or guest participation you made on
+              yris.live; no separate sign-in in the extension
+            </td>
+          </tr>
+          <tr>
+            <td>Personal communications</td>
+            <td>
+              <ul>
+                <li>Chat messages you send (up to 200 characters)</li>
+                <li>
+                  Chat reports: the reason you choose (abuse or dispute,
+                  spoilers, advertising, flooding, other) and any reason you
+                  type (up to 200 characters)
+                </li>
+                <li>Members you block, and your CleanChat setting</li>
+                <li>
+                  Guide chatbot: questions you type (up to 500 characters) and
+                  the answers you receive
+                </li>
+              </ul>
+            </td>
+            <td>
+              When you use chat, report, block, CleanChat, or the Guide chatbot
+            </td>
+          </tr>
+          <tr>
+            <td>Website content</td>
+            <td>
+              On Netflix pages only:
+              <ul>
+                <li>
+                  the video number in the page address, the playback position,
+                  the video length, the playback status (playing, paused,
+                  seeking, buffering, ended), and whether an ad is showing
+                </li>
+                <li>
+                  whether certain Netflix controls are on screen (next episode,
+                  episode list, the next-episode countdown, “Watch Credits”, the
+                  ad label), found by Netflix’s internal element identifiers
+                  (<code>data-uia</code>)
+                </li>
+              </ul>
+              To read the exact position and to move the position, a script
+              running inside the Netflix page uses the Netflix player’s own
+              interface on that page. The extension does not read text shown on
+              the page.
+            </td>
+            <td>
+              While a Netflix tab is linked to a Watch Together room, to keep
+              playback in sync and to keep the room on its episode
+            </td>
+          </tr>
+          <tr>
+            <td>Web history</td>
+            <td>
+              The Netflix video number you are watching. It is sent only when
+              you are the host, inside each playback report, so the server can
+              check that you are on the room’s episode. The server compares it
+              on arrival and does not store it.
+            </td>
+            <td>Only while you are the host of a room</td>
+          </tr>
+          <tr>
+            <td>User activity</td>
+            <td>
+              <ul>
+                <li>
+                  As the host: your playback actions (play, pause, seek,
+                  buffering, ad, episode change) and playback position, sent
+                  when they change and also at a regular interval set by the
+                  server (currently every 5 seconds)
+                </li>
+                <li>As the host: removing a participant from the room</li>
+                <li>Joining a room</li>
+                <li>
+                  Clicks and key presses on Netflix pages: checked inside your
+                  browser, only while a room is linked to the tab, to stop
+                  controls that would switch to another episode. They are not
+                  stored or sent.
+                </li>
+                <li>
+                  Guide chatbot: the episode the chatbot answers up to, and
+                  whether it came from the room’s episode, your progress, or
+                  your choice. To offer “up to where I watched”, the extension
+                  reads your YRIS reading history (the progress you declared and
+                  recently viewed titles) from <code>api.yris.live</code> and
+                  uses only the entry for the current title, inside the panel.
+                </li>
+                <li>
+                  Usage event records: when our servers handle a request from
+                  the extension, they record which feature was used (for example
+                  joining a room, connecting to a room, sending a chat message,
+                  opening the Guide chatbot, or asking it a question) and the
+                  result, together with your visitor number, whether you are
+                  signed in, and whether the request came from the website or
+                  the extension. They do not contain your member ID, IP address,
+                  browser information, or what you write.
+                </li>
+              </ul>
+            </td>
+            <td>
+              While you are in a room, or when you use the Guide chatbot. Usage
+              event records: each time our servers handle such a request
+            </td>
+          </tr>
+          <tr>
+            <td>Location (IP address only)</td>
+            <td>
+              The IP address and browser information (User-Agent) that reach our
+              servers when the extension connects. For guests, they are also
+              stored as access records when the guest enters a room or starts a
+              real-time connection. No GPS or precise location.
+            </td>
+            <td>Each time the extension connects to our servers</td>
+          </tr>
+        </table>
+      </div>
+
+      <h3>Data the extension does not collect</h3>
+      <ul>
+        <li>
+          Your Netflix account, profiles, viewing history, cookies, or page
+          storage
+        </li>
+        <li>Text shown on web pages, including titles and subtitles</li>
+        <li>Data from any website other than Netflix pages and YRIS</li>
+        <li>Health, financial, or payment information, or precise location</li>
+      </ul>
+      <p>
+        The extension contains no third-party analytics, advertising, or
+        tracking code, and it does not load or run code from the network. Usage
+        event records are kept by our own servers (User activity above).
+      </p>
+
+      <h2>3. How we use the data</h2>
+      <ul>
+        <li>
+          To sign you in to the extension with your YRIS sign-in, and to sign
+          you out when you sign out on yris.live
+        </li>
+        <li>
+          To show rooms, participants, and chat, and to keep participants’
+          playback in sync with the host
+        </li>
+        <li>
+          To answer your Guide chatbot questions, let you continue earlier
+          conversations, and apply usage limits
+        </li>
+        <li>
+          To prevent abuse: blocking chat flooding, handling chat reports, and
+          applying blocks and CleanChat
+        </li>
+        <li>To keep the service secure and to detect outages</li>
+        <li>
+          To see in which order features are used and improve the service, and
+          to detect outages and anomalies (usage event records). They are not
+          used for advertising.
+        </li>
+      </ul>
+      <p>
+        Guide chatbot answers are generated by an external generative AI service
+        (OpenAI, Section 4.b). Please do not type information that identifies
+        you or others, such as names, contact details, or addresses, into the
+        chatbot. We do not use your questions or conversations to train AI
+        models.
+      </p>
+      <p>
+        We do not sell user data. We do not use or transfer it for advertising,
+        for personalized ads, or to determine creditworthiness or for lending,
+        and we do not use it for any purpose unrelated to the features in
+        Section 1.
+      </p>
+
+      <h2>4. How we share the data, and with whom</h2>
+      <p>User data from the extension is shared only with the parties below.</p>
+
+      <h3>a. Other YRIS users</h3>
+      <ul>
+        <li>
+          <strong>Participants in the same room</strong> see your member ID (for
+          guests, the guest number), nickname, and identification code, your
+          chat messages, whether you are connected, and whether you are the
+          host. If the host removes a participant, the room is told who was
+          removed. When you are the host, your playback position and status are
+          sent to the other participants’ extensions so their playback can
+          follow yours.
+        </li>
+        <li>
+          <strong>Anyone, including people who are not signed in</strong>, can
+          see the Watch Together room list on yris.live. For each listed room
+          (public and password-protected) it shows the room title, room type,
+          title and episode range, the episode now playing, the host’s member
+          ID, nickname, and identification code, the number of viewers, and when
+          the room was created.
+        </li>
+        <li>
+          <strong>Signed-in YRIS users and guests</strong> can see the host,
+          current episode, and playback position of any room in the room list,
+          including password-protected rooms, before joining.
+        </li>
+        <li>Your Guide chatbot conversations are not shown to other users.</li>
+      </ul>
+
+      <h3>b. Service providers that process data for us</h3>
+      <div class="table-wrap">
+        <table>
+          <tr>
+            <th>Provider</th>
+            <th>What they do</th>
+            <th>Data they receive</th>
+            <th>Location</th>
+          </tr>
+          <tr>
+            <td>Amazon Web Services, Inc. / Amazon Web Services Korea LLC</td>
+            <td>
+              Hosting our servers, databases, and logs; storing and counting
+              usage event records each day
+            </td>
+            <td>All data in Section 2 that reaches our servers</td>
+            <td>
+              Stored in the AWS Asia Pacific (Seoul) Region; AWS operations and
+              support may involve the United States
+            </td>
+          </tr>
+          <tr>
+            <td>Datadog, Inc.</td>
+            <td>
+              Performance monitoring and outage detection; analysis of service
+              operation logs and usage event records (dashboards and alerts)
+            </td>
+            <td>
+              Records of requests to our servers: the request address or route
+              (which may contain a room number, a message number, or the member
+              ID of a blocked member), method, result, timing, and User-Agent;
+              for some servers, the IP address. Service operation logs, and
+              usage event records (including the visitor number)
+            </td>
+            <td>United States (US5 region)</td>
+          </tr>
+          <tr>
+            <td>OpenAI OpCo, LLC</td>
+            <td>Generating Guide chatbot answers</td>
+            <td>
+              Your question; earlier questions and answers in the same
+              conversation and a summary of the conversation; the title name,
+              episode titles, and character and term lists up to the answer’s
+              episode; and the guide content used as sources. The same question
+              is also checked for safety, and older parts of a conversation are
+              sent to be summarized. No member ID, name, or email address is
+              sent. Sent only when you ask the Guide chatbot a question.
+            </td>
+            <td>United States</td>
+          </tr>
+          <tr>
+            <td>Langfuse GmbH or ClickHouse, Inc. (Langfuse Cloud)</td>
+            <td>Tracking errors in Guide chatbot answer processing</td>
+            <td>
+              Title number, the episode the answer is based on, language,
+              processing steps and outcome, and amount processed. No question or
+              answer text, no member ID, and no conversation ID.
+            </td>
+            <td>Japan (Tokyo region)</td>
+          </tr>
+        </table>
+      </div>
+      <p>
+        The extension does not send your data to Netflix, Google, or any company
+        not listed above. On Netflix, it only opens the watch page for the
+        room’s episode and controls the player inside the page: play, pause,
+        moving the position, pausing just before an episode ends, starting a
+        newly opened episode from the beginning, blocking controls that switch
+        episodes, returning the tab to the room’s episode, and pressing “Watch
+        Credits” when the next-episode countdown appears. It does not insert ads
+        or other content into Netflix pages.
+      </p>
+
+      <h3>c. Legal requirements</h3>
+      <p>
+        We disclose data only when the law requires it (for example, a warrant
+        from an investigative agency), or when it is clearly necessary to
+        protect someone’s life, physical safety, or property. If the operator of
+        YRIS changes, we will notify you before any data is transferred.
+      </p>
+
+      <h3>d. Access by the YRIS team</h3>
+      <p>
+        Team members look at this data directly only to investigate reported
+        chats, to respond to security incidents, to comply with the law, or when
+        you ask us to in an inquiry.
+      </p>
+
+      <h2>5. How long we keep the data</h2>
+      <h3>a. On our servers and with our providers</h3>
+      <div class="table-wrap">
+        <table>
+          <tr>
+            <th>Data</th>
+            <th>Kept until</th>
+          </tr>
+          <tr>
+            <td>Chat messages</td>
+            <td>90 days after they are written</td>
+          </tr>
+          <tr>
+            <td>Chat reports and reported messages</td>
+            <td>
+              6 months after the report is resolved, and at most 1 year after it
+              is received. The reported message and the reason you typed are
+              also written to service logs.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              Room, participation, host-change, and removal records; block list;
+              CleanChat setting
+            </td>
+            <td>
+              Until you delete your YRIS account. A block is deleted as soon as
+              you remove it.
+            </td>
+          </tr>
+          <tr>
+            <td>Playback sync state and connection status</td>
+            <td>
+              The room ends (60 seconds with no signed-in participant connected
+              through the extension, or when the room’s episodes are finished)
+            </td>
+          </tr>
+          <tr>
+            <td>The host’s Netflix video number in playback reports</td>
+            <td>Not stored</td>
+          </tr>
+          <tr>
+            <td>IP address and User-Agent received on connection</td>
+            <td>
+              The connection ends (kept in server memory only). If a message is
+              blocked as flooding, the member ID, room, and IP address are
+              written to service logs. Guests’ access records are listed below.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              Guest records: guest number, participation, CleanChat setting,
+              access records (IP address and User-Agent), and members’ blocks of
+              the guest (with the room where the block was made, to show the
+              guest’s nickname in that room)
+            </td>
+            <td>
+              90 days after the guest’s last use. Chat reports involving a guest
+              are kept for the report period above, with the guest number
+              replaced by a value that cannot identify the guest.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              A guest’s nicknames and identification codes kept on the Watch
+              Together server (per room, and a default one)
+            </td>
+            <td>14 days after the last use</td>
+          </tr>
+          <tr>
+            <td>
+              Guest: the <code>yris_grt</code> cookie and the guest access token
+            </td>
+            <td>
+              The cookie lasts 14 days and is renewed each time it is used; the
+              access token lasts 10 minutes
+            </td>
+          </tr>
+          <tr>
+            <td>IP addresses used to prevent repeated guest creation</td>
+            <td>Up to 1 hour</td>
+          </tr>
+          <tr>
+            <td>
+              Short-lived checks: chat flood counts, duplicate-send checks,
+              nicknames cached for display
+            </td>
+            <td>10 seconds, 3 minutes, and 1 hour</td>
+          </tr>
+          <tr>
+            <td>
+              Sign-in: the <code>yris_rt</code> cookie, the access token, and
+              the record of replaced sign-in tokens
+            </td>
+            <td>
+              The cookie lasts 14 days and is renewed each time it is used; the
+              access token lasts 10 minutes; a replaced token’s record is kept
+              only until that token would have expired
+            </td>
+          </tr>
+          <tr>
+            <td>
+              Guide chatbot questions, answers, conversation titles (the
+              beginning of the first question), and conversation summaries,
+              including those of guests (kept with the visitor number)
+            </td>
+            <td>90 days after they are written</td>
+          </tr>
+          <tr>
+            <td>
+              Guide chatbot usage counts (without sign-in, also hash values of
+              the IP address made with a server secret key) and the temporary
+              record kept while an answer is being generated
+            </td>
+            <td>Up to 24 hours</td>
+          </tr>
+          <tr>
+            <td>The visitor number cookie <code>yris_vid</code></td>
+            <td>
+              400 days from when it is issued. It is not deleted when you sign
+              in or out.
+            </td>
+          </tr>
+          <tr>
+            <td>Usage event records</td>
+            <td>
+              15 days in Datadog; destroyed within 13 months in S3 in the AWS
+              Seoul Region. Daily counts without visitor numbers are kept after
+              that.
+            </td>
+          </tr>
+          <tr>
+            <td>Service operation logs</td>
+            <td>Up to 3 months (copies in Datadog: 15 days)</td>
+          </tr>
+          <tr>
+            <td>Datadog request records</td>
+            <td>Up to 30 days</td>
+          </tr>
+          <tr>
+            <td>Guide chatbot requests kept by OpenAI</td>
+            <td>
+              Up to 30 days, under OpenAI’s API data policy (not used to train
+              its models)
+            </td>
+          </tr>
+          <tr>
+            <td>Langfuse processing records</td>
+            <td>90 days</td>
+          </tr>
+          <tr>
+            <td>Database backups</td>
+            <td>Up to 35 days, used only to recover from outages</td>
+          </tr>
+        </table>
+      </div>
+      <p>
+        When you delete your YRIS account, the data linked to your account is
+        deleted within 5 days, and room records shared with other users are
+        anonymized. Records with a fixed period above (such as chat messages)
+        are deleted when that period ends. An access token issued to the
+        extension before deletion may keep working for at most 10 minutes.
+      </p>
+
+      <h3>b. In your browser</h3>
+      <ul>
+        <li>
+          <code>chrome.storage.session</code>, cleared when you close Chrome:
+          the access token and its expiry, your sign-in status and member ID or
+          guest number, which Netflix tab is linked to which room, the last
+          video number the extension returned a tab from, and whether the
+          extension has already asked for the visitor number cookie in this
+          Chrome session (true or false only; the extension does not store the
+          number itself).
+        </li>
+        <li>
+          <code>chrome.storage.local</code>, kept until you remove the
+          extension: your panel language and theme.
+        </li>
+        <li>
+          Panel memory only, cleared when the panel closes: recent chat messages
+          (up to 500), participants, your block list, and the Guide chatbot
+          conversation. If a different account signs in, these are cleared at
+          once.
+        </li>
+        <li>
+          When you sign out on yris.live, the access token is deleted and the
+          connection to the Watch Together server is closed.
+        </li>
+      </ul>
+
+      <h2>6. Security</h2>
+      <ul>
+        <li>
+          All data between the extension and our servers travels over encrypted
+          connections (HTTPS and secure WebSocket, TLS 1.2 or later).
+        </li>
+        <li>
+          The extension reads only three cookies that
+          <code>api.yris.live</code> sets, <code>yris_rt</code>,
+          <code>yris_grt</code>, and <code>yris_vid</code>, and never reads,
+          changes, or sends other cookies. The access token is never given to
+          scripts running in Netflix pages.
+        </li>
+        <li>
+          Only yris.live pages can send requests to the extension, and only
+          three kinds: checking whether it is installed (the answer is
+          “installed” and its version), opening a room (a room number and the
+          Netflix address of its episode, which opens or focuses the Netflix tab
+          and the panel), and checking for an update.
+        </li>
+        <li>
+          Our chatbot server filters its logs so that question text is not
+          recorded.
+        </li>
+      </ul>
+
+      <h2>7. Your choices and rights</h2>
+      <ul>
+        <li>Sign out on yris.live to sign out of the extension.</li>
+        <li>
+          Guests have no account to delete. Deleting the
+          <code>yris_grt</code> cookie for <code>api.yris.live</code> ends the
+          guest identity; the remaining records are deleted 90 days after your
+          last use.
+        </li>
+        <li>
+          To keep your visitor number out of usage event records, turn on Global
+          Privacy Control (GPC) in your browser. If your browser’s time zone is
+          in the European Economic Area, the United Kingdom, or Switzerland, the
+          extension sends a do-not-record signal automatically. Your actions are
+          then counted without a visitor number, and your use of the extension
+          is not limited.
+        </li>
+        <li>
+          Remove the extension at any time from
+          <code>chrome://extensions</code>. This deletes its browser storage.
+        </li>
+        <li>
+          Turn CleanChat on or off in the panel’s settings. Remove blocks on
+          yris.live (Profile).
+        </li>
+        <li>
+          If you do not use the Guide chatbot, nothing is sent to OpenAI or
+          Langfuse.
+        </li>
+        <li>
+          Delete your YRIS account on yris.live (Profile &gt; Account settings
+          &gt; Delete account).
+        </li>
+        <li>
+          Ask to access, correct, or delete your data, or to stop processing it,
+          by emailing
+          <a href="mailto:yris.anime@gmail.com">yris.anime@gmail.com</a>.
+        </li>
+      </ul>
+
+      <h2>8. Children</h2>
+      <p>
+        YRIS accounts and guest participation are only for people aged 14 or
+        older. Guests confirm their age on yris.live before joining; the
+        extension does not create guests.
+      </p>
+
+      <h2>9. Chrome Web Store User Data Policy</h2>
+      <p>
+        The use of information received by this extension adheres to the
+        <a href="https://developer.chrome.com/docs/webstore/program-policies"
+          >Chrome Web Store User Data Policy</a
+        >, including the
+        <a
+          href="https://developer.chrome.com/docs/webstore/program-policies/limited-use"
+          >Limited Use</a
+        >
+        requirements.
+      </p>
+
+      <h2>10. Changes to this policy</h2>
+      <p>
+        If we change how the extension handles data, we will update this page
+        and the date above, and announce the change in the full YRIS Privacy
+        Policy.
+      </p>
+
+      <h2>11. Contact</h2>
+      <p>
+        YRIS Operations Team, Privacy Desk<br />
+        Email: <a href="mailto:yris.anime@gmail.com">yris.anime@gmail.com</a>
+      </p>
+    </main>
+  </body>
+</html>

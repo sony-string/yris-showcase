@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "csh-fe/ability-table",
+  "title": "FE · 능력 정리 (Ability Table)",
+  "description": "관련도 선택과 사용자 이름 resolve가 끝난 능력 테이블 view. (사용자·능력·설명) 3열 고정 — 작품별 가변 열 없음. 열 헤더의 언어별 라벨은 이 스키마가 정본이다: ko 「사용자 · 능력 · 설명」 / en 「User · Ability · Description」.",
+  "type": "object",
+  "required": ["rows"],
+  "additionalProperties": false,
+  "properties": {
+    "block": { "type": "string" },
+    "rangeLabel": { "type": "string" },
+    "caption": { "type": "string" },
+    "rows": {
+      "type": "array",
+      "description": "능력 행 배열. 배열 순서 = 항목이 나온 회차의 오름차순(파이프라인 보장). FE는 받은 순서 그대로 렌더하며 재정렬하지 않는다. **행 수는 운영 상한으로 절단**된다(오래된 행부터 빠진다).",
+      "items": {
+        "type": "object",
+        "required": ["user", "ability", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "user": {
+            "type": "string",
+            "description": "능력 보유·사용 캐릭터의 표시명(엔티티 resolve 결과). 열 헤더 라벨 — ko 「사용자」 / en 「User」."
+          },
+          "ability": {
+            "type": "string",
+            "description": "능력명. 열 헤더 라벨 — ko 「능력」 / en 「Ability」."
+          },
+          "description": {
+            "type": "string",
+            "description": "기술의 정체·작중 묘사. 근거 있는 범위만 채우며, 근거가 없으면 빈 문자열로 두고 행은 유지한다. 열 헤더 라벨 — ko 「설명」 / en 「Description」."
+          }
+        }
+      }
+    }
+  }
+}

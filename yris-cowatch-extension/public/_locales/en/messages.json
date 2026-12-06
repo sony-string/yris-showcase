@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "YRIS Watch Together",
+    "description": "Extension name shown in Chrome and the Chrome Web Store."
+  },
+  "extDescription": {
+    "message": "Shows your YRIS Watch Together room in a panel next to Netflix.",
+    "description": "Extension summary shown in Chrome and the Chrome Web Store (132 characters max)."
+  }
+}

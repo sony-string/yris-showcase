@@ -1,0 +1,38 @@
+# 경로: .github/dependabot.yml
+# npm 의존성과 GitHub Actions 버전을 주기적으로 업데이트한다. minor/patch는 그룹으로 묶는다.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    # D-13 2단 병합 — 의존성 PR은 develop으로 받는다.
+    target-branch: 'develop'
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # TypeScript 7 은 typescript-eslint 가 로드 시점에 throw 한다(peer `<6.1.0`).
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+    labels:
+      - dependencies
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: 'develop'
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      actions-minor-patch:
+        update-types:
+          - minor
+          - patch
+    labels:
+      - dependencies
+      - ci

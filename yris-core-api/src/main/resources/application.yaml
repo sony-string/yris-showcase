@@ -1,0 +1,409 @@
+spring:
+  application:
+    name: yris-core-api
+
+  # datasource 접속 정보는 여기에 선언하지 않는다. 표준 환경변수 SPRING_DATASOURCE_URL /
+  # SPRING_DATASOURCE_USERNAME / SPRING_DATASOURCE_PASSWORD 가 relaxed binding으로
+  # spring.datasource.* 에 그대로 바인딩된다(키 목록은 .env.example).
+  # 주입 수단(시크릿 매니저 등)은 dev-environment.md §5가 전역 미결로 남긴 항목이라
+  # 이 슬라이스가 정하지 않는다. 테스트에서는 Testcontainers가 @ServiceConnection으로 주입한다.
+  datasource:
+    hikari:
+      # 풀 지표의 태그 pool 값이다. 비워 두면 Hikari가 HikariPool-1 식 이름을 붙여 대시보드·경보가 번호에 묶인다.
+      pool-name: core
+
+  jpa:
+    # AD-4 — OSIV off. 뷰 렌더 시점의 lazy 로딩을 막아 트랜잭션 경계를 service에 가둔다.
+    open-in-view: false
+    hibernate:
+      # 스키마 권위는 Flyway 단독이다(dev-environment.md §2-2). ddl-auto에 의존하지 않는다.
+      ddl-auto: none
+    properties:
+      hibernate:
+        jdbc:
+          # DB에 저장되는 모든 시각은 UTC+0이다(SD-11). 컬럼이 timestamptz고 필드가 Instant인 한
+          # 저장값은 이 설정과 무관하게 이미 절대시각이지만, JDBC가 값을 바인딩할 때 쓰는 캘린더는
+          # 기본이 **JVM 기본 타임존**이다 — 벽시계 타입을 쓰는 경로가 하나라도 생기면 그 순간
+          # 개발 장비(KST)와 서버(UTC)의 결과가 갈린다. 여기서 UTC로 못박아 그 갈림을 없앤다.
+          time_zone: UTC
+
+  flyway:
+    # 단일 location. 경로가 없으면 부팅에 실패한다 —
+    # 기본값 false는 경로 오타를 "적용할 마이그레이션 0건"으로 조용히 통과시킨다.
+    locations: classpath:db/migration
+    fail-on-missing-locations: true
+
+  mvc:
+    problemdetails:
+      # 실패 응답은 RFC 9457 단일 형식이다(api.md). 끄면 요청 검증 실패가 Spring 기본
+      # 에러 바디(application/json)로 나가 커스텀 에러 스키마가 두 벌이 된다.
+      enabled: true
+
+  data:
+    redis:
+      # RT 블랙리스트 전용 — 재발급 경로에서만 조회한다(auth.md). 장애 시 fail-open이라
+      # 로컬에 Redis가 없어도 앱은 뜨고 재발급도 된다(등재·조회만 건너뛴다).
+      # 제한 시간(timeout)을 두지 않아 Lettuce 기본 60초다. 닉네임 판정(기준값·거절 시도 한도)은 이 값을 쓰지 않고
+      # 같은 노드에 200ms 제한의 연결을 따로 맺는다(NicknameAiRedisConnection).
+      # 테스트에서는 Testcontainers가 @ServiceConnection으로 주입한다.
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+
+yris:
+  cors:
+    # 브라우저 교차 출처 허용 목록(콤마 구분). 로컬 FE는 vite dev 프록시(same-origin)를 타므로
+    # 평소엔 발동하지 않는다 — 프록시를 우회한 직결 실험을 막지 않게 5173을 기본값으로 둔다.
+    allowed-origins: ${YRIS_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+  usage-events:
+    # 이용 사건 줄(로거 yris.event) 기록 켜기 — 기본 꺼짐. 웹·확장이 기록 거부 표시를 운영 요청에 싣는 것을 확인한 뒤
+    # 태스크 정의 env로 켠다. 꺼져 있어도 새 요청 헤더의 CORS 허용과 응답은 켜졌을 때와 같다.
+    enabled: ${YRIS_USAGE_EVENTS_ENABLED:false}
+
+  asset:
+    # 커버 CDN base. 소유가 FE(VITE_ASSET_BASE)에서 BE 배포 설정으로 이동했다(D-42).
+    # 기본값을 두지 않는다 — 비면 상대 경로가 조용히 내려가고 배포 후에야 이미지가 깨진다.
+    base-url: ${YRIS_ASSET_BASE_URL:}
+
+  seo:
+    # 가이드 페이지 첫 HTML의 틀 — 웹 배포가 올린 앱 index.html이다. 1분 동안 메모리에 둔다.
+    web-template-url: ${YRIS_SEO_WEB_TEMPLATE_URL:${yris.auth.oauth.web-base-url}/index.html}
+    template-ttl: 1m
+
+  event:
+    kurumi-market:
+      # 쿠루미 이벤트 「오늘의 시장」의 코스피·코스닥 원천 — 네이버 금융 모바일 주소다(읽지 못할 수 있다).
+      # 뒤에 /api/index/{KOSPI|KOSDAQ}/basic 이 붙는다(KurumiMarketSource).
+      base-url: ${YRIS_EVENT_KURUMI_MARKET_BASE_URL:https://m.stock.naver.com}
+      # 서버 한 대가 읽은 값을 1분 들고 있다. 읽기에 실패하면 10초 뒤에 다시 읽고, 그사이엔 마지막 값(읽은 지 24시간까지)을 준다.
+      ttl: 1m
+      failure-backoff: 10s
+      max-stale: 24h
+      # 원천 호출 한 번의 연결·읽기 제한 시간.
+      timeout: 3s
+
+  dynamodb:
+    # 가이드 게시본 읽기(FDH-116 · D-19). 테이블 물리명·용량은 인프라 소관(FDH-10·FDH-63) —
+    # 여기서는 이름을 주입만 받는다. endpoint는 로컬 dynamodb-local 전용 오버라이드다(비면 리전 기본).
+    region: ${AWS_REGION:ap-northeast-2}
+    endpoint: ${YRIS_DYNAMODB_ENDPOINT:}
+    guide-table-name: ${YRIS_DYNAMODB_GUIDE_TABLE:yris-guide-published-view}
+    warmup:
+      # 기동 때 저장소를 미리 읽어 연결을 맺어 둔다(GuideStoreWarmup). 로컬·테스트는 끄고 qa·prod 프로파일이 켠다 —
+      # 저장소 설정이 없는 테스트 컨텍스트가 기동마다 실제 리전으로 나가지 않게.
+      enabled: ${YRIS_DYNAMODB_WARMUP_ENABLED:false}
+    keep-alive:
+      # 조용할 때도 저장소 연결 몇 개를 쓰던 상태로 붙잡아 둔다(DynamoDbKeepAlive). 로컬·테스트는 끄고 qa·prod 프로파일이 켠다.
+      enabled: ${YRIS_DYNAMODB_KEEP_ALIVE_ENABLED:false}
+      # 연결 유지 요청 간격 — 연결 유휴 상한(60초, DynamoDbConfig)보다 넉넉히 짧게.
+      interval: PT30S
+      # 첫 차례는 기동 직후에 돈다 — 서버가 요청을 받기 전에 연결을 붙잡아 둔다(Spot 교체 직후 첫 가이드 화면이 새 연결을 맺지 않게).
+      initial-delay: PT0S
+      # 붙잡아 둘 연결 수 — 목록 화면의 열람 가능 여부는 판정 사본이 답하므로, 요청 중에 저장소를 부르는 곳은 가이드 화면(동시 2건)과
+      # 회차 목록(1건)뿐이다.
+      connections: 4
+
+  guide-viewability:
+    snapshot:
+      # 공개 작품 전부의 가이드 열람 가능 여부를 서버 메모리에 두고 요청은 그것만 읽는다(GuideViewabilitySnapshot).
+      # 로컬·테스트는 끄고(요청마다 저장소에 묻는 길) qa·prod 프로파일이 켠다. 운영에서 문제가 생기면 이 값만 꺼서 되돌린다.
+      enabled: ${YRIS_GUIDE_VIEWABILITY_SNAPSHOT_ENABLED:false}
+      # 사본 갱신 간격 — 어드민의 게시·회차 공개 변경이 이만큼 늦게 목록에 보인다.
+      interval: PT1M
+
+  inquiry:
+    # 문의 알림이 걸어 주는 어드민 상세 링크의 오리진.
+    admin-web-base-url: ${YRIS_INQUIRY_ADMIN_WEB_BASE_URL:https://admin.example.com}
+    # 비회원 회신 이메일 보관 기간 — 어드민 서버의 같은 키와 값이 같아야 한다(두 서버가 같은
+    # 기간을 각각 파기와 고지에 쓴다). 달력 기간이라 윤년이 있어도 날짜가 어긋나지 않는다.
+    visitor-email-retention: ${YRIS_INQUIRY_VISITOR_EMAIL_RETENTION:P3Y}
+    purge:
+      # 비회원 회신 이메일 파기 — 매일 새벽 4시(시간대는 잡이 Asia/Seoul 로 고정한다).
+      cron: ${YRIS_INQUIRY_PURGE_CRON:0 0 4 * * *}
+    slack:
+      # 카테고리별 Incoming Webhook. 값 자체가 발송 권한이라 DB 가 아니라 시크릿 → 태스크 env 로 온다.
+      # 비어 있으면 그 카테고리의 알림만 건너뛴다 — 접수는 그대로 동작한다.
+      webhook-urls:
+        default: ${YRIS_INQUIRY_SLACK_WEBHOOK_DEFAULT:}
+        anime-request: ${YRIS_INQUIRY_SLACK_WEBHOOK_ANIME_REQUEST:}
+        guide-error-report: ${YRIS_INQUIRY_SLACK_WEBHOOK_GUIDE_ERROR_REPORT:}
+        bug-report: ${YRIS_INQUIRY_SLACK_WEBHOOK_BUG_REPORT:}
+        feature-request: ${YRIS_INQUIRY_SLACK_WEBHOOK_FEATURE_REQUEST:}
+        partnership: ${YRIS_INQUIRY_SLACK_WEBHOOK_PARTNERSHIP:}
+        other: ${YRIS_INQUIRY_SLACK_WEBHOOK_OTHER:}
+
+  guide-request:
+    # 비회원 가이드 요청 보존 기간 — 요청일부터. 지나면 파기 잡이 지운다(회원 행은 계정 수명을 따른다).
+    visitor-retention: ${YRIS_GUIDE_REQUEST_VISITOR_RETENTION:P1Y}
+    purge:
+      # 비회원 가이드 요청 파기 — 매일 새벽 4시 30분(문의 이메일 파기와 겹치지 않게 비켜 둔다. 시간대는 잡이 Asia/Seoul 로 고정한다).
+      cron: ${YRIS_GUIDE_REQUEST_PURGE_CRON:0 30 4 * * *}
+
+  rate-limit:
+    # 규칙마다 버킷이 따로다. 조회에는 걸지 않는다 — 남용 표면은 쓰기 경로다.
+    # 한도는 운영 값이라 재배포 없이 조일 수 있게 설정에 둔다.
+    rules:
+      - name: visitor-inquiry
+        path: /v1/visitors/inquiries/*
+        methods: [POST]
+        key: ip
+        # 창구 여섯이 다 비회원에게 열려 있어 한 사람이 이어서 여러 건을 낼 수 있다(버그 리포트 →
+        # 기능 요청 → 작품 요청). 공유 IP(사무실·학교·이동통신)면 남의 제출이 내 한도를 먹는데
+        # 막힌 것을 알려 주지도 않으므로, 사람이 걸릴 자리를 넉넉히 둔다.
+        burst: ${YRIS_RATE_LIMIT_VISITOR_INQUIRY_BURST} # [비공개] 운영 값 제외
+        # 막힌 사실을 응답에 남기지 않는다 — 접수 성공과 같은 빈 200 이다.
+        silent: true
+        refill:
+          tokens: ${YRIS_RATE_LIMIT_VISITOR_INQUIRY_REFILL_TOKENS} # [비공개] 운영 값 제외
+          period: ${YRIS_RATE_LIMIT_VISITOR_INQUIRY_REFILL_PERIOD} # [비공개] 운영 값 제외
+      # 가이드 요청 넣기·취소. 조회에는 걸지 않는다.
+      # 막힌 사실을 숨기지 않는다(silent 끔) — 화면이 버튼을 되돌리고 실패를 알려야 사용자가 다시 시도할 수 있다.
+      # 회원은 계정 단위라 인증 필터 뒤에서 센다. 작품 목록 한 화면을 빠르게 훑어 누르는 정도는 넉넉히 통과시킨다.
+      - name: guide-request-member
+        path: /v1/guide-requests/*
+        methods: [PUT, DELETE]
+        key: user
+        burst: ${YRIS_RATE_LIMIT_GUIDE_REQUEST_MEMBER_BURST} # [비공개] 운영 값 제외
+        refill:
+          tokens: ${YRIS_RATE_LIMIT_GUIDE_REQUEST_MEMBER_REFILL_TOKENS} # [비공개] 운영 값 제외
+          period: ${YRIS_RATE_LIMIT_GUIDE_REQUEST_MEMBER_REFILL_PERIOD} # [비공개] 운영 값 제외
+      # 비회원은 방문자 번호를 마음대로 바꿀 수 있어 번호가 아니라 IP 로 센다.
+      - name: guide-request-visitor
+        path: /v1/visitors/guide-requests/*
+        methods: [PUT, DELETE]
+        key: ip
+        burst: ${YRIS_RATE_LIMIT_GUIDE_REQUEST_VISITOR_BURST} # [비공개] 운영 값 제외
+        refill:
+          tokens: ${YRIS_RATE_LIMIT_GUIDE_REQUEST_VISITOR_REFILL_TOKENS} # [비공개] 운영 값 제외
+          period: ${YRIS_RATE_LIMIT_GUIDE_REQUEST_VISITOR_REFILL_PERIOD} # [비공개] 운영 값 제외
+      # 좋아요 넣기·취소 — 가이드 요청과 같은 한도·같은 키 종류다. 막힌 사실을 숨기지 않는다(화면이 하트를 되돌린다).
+      - name: anime-like-member
+        path: /v1/anime/*/like
+        methods: [PUT, DELETE]
+        key: user
+        burst: ${YRIS_RATE_LIMIT_ANIME_LIKE_MEMBER_BURST} # [비공개] 운영 값 제외
+        refill:
+          tokens: ${YRIS_RATE_LIMIT_ANIME_LIKE_MEMBER_REFILL_TOKENS} # [비공개] 운영 값 제외
+          period: ${YRIS_RATE_LIMIT_ANIME_LIKE_MEMBER_REFILL_PERIOD} # [비공개] 운영 값 제외
+      # 비회원은 방문자 번호를 마음대로 바꿀 수 있어 번호가 아니라 IP 로 센다.
+      - name: anime-like-visitor
+        path: /v1/visitors/anime/*/like
+        methods: [PUT, DELETE]
+        key: ip
+        burst: ${YRIS_RATE_LIMIT_ANIME_LIKE_VISITOR_BURST} # [비공개] 운영 값 제외
+        refill:
+          tokens: ${YRIS_RATE_LIMIT_ANIME_LIKE_VISITOR_REFILL_TOKENS} # [비공개] 운영 값 제외
+          period: ${YRIS_RATE_LIMIT_ANIME_LIKE_VISITOR_REFILL_PERIOD} # [비공개] 운영 값 제외
+      - name: notify-signup
+        path: /v1/notify-signups
+        methods: [POST]
+        key: ip
+        burst: ${YRIS_RATE_LIMIT_NOTIFY_SIGNUP_BURST} # [비공개] 운영 값 제외
+        refill:
+          tokens: ${YRIS_RATE_LIMIT_NOTIFY_SIGNUP_REFILL_TOKENS} # [비공개] 운영 값 제외
+          period: ${YRIS_RATE_LIMIT_NOTIFY_SIGNUP_REFILL_PERIOD} # [비공개] 운영 값 제외
+      # 비회원 만들기·다시 받기(POST /auth/guest). 같은 경로에서 뜻에 따라 한도가 갈려 경로를 두지 않는다 —
+      # 서비스가 쿠키·나이 확인을 판정한 뒤 이름으로 센다(NamedRateLimiter).
+      # 만들기는 나이 확인을 거쳐 실제로 만드는 요청만 센다. 쿠키 유무를 묻는 첫 호출까지 세면 공유 IP의 첫 방문자들이 한도를 먹는다.
+      - name: guest-create
+        key: ip
+        burst: ${YRIS_RATE_LIMIT_GUEST_CREATE_BURST} # [비공개] 운영 값 제외
+        refill:
+          tokens: ${YRIS_RATE_LIMIT_GUEST_CREATE_REFILL_TOKENS} # [비공개] 운영 값 제외
+          period: ${YRIS_RATE_LIMIT_GUEST_CREATE_REFILL_PERIOD} # [비공개] 운영 값 제외
+      # 다시 받기는 AT 수명(10분)마다 탭·확장이 각자 부른다. 한 IP 뒤에 여럿이 모여 보는 경우를 넉넉히 통과시킨다.
+      - name: guest-reissue
+        key: ip
+        burst: ${YRIS_RATE_LIMIT_GUEST_REISSUE_BURST} # [비공개] 운영 값 제외
+        refill:
+          tokens: ${YRIS_RATE_LIMIT_GUEST_REISSUE_REFILL_TOKENS} # [비공개] 운영 값 제외
+          period: ${YRIS_RATE_LIMIT_GUEST_REISSUE_REFILL_PERIOD} # [비공개] 운영 값 제외
+
+  auth:
+    token:
+      # ⚠️ 아래 세 시크릿은 로컬·테스트 기본값이다 — 운영은 반드시 환경 변수로 주입한다(SPEC §3).
+      # 1차 회전 = 수동 교체(전 세션 무효 수용, kid 미사용).
+      # AT·RT 키를 가른다 — 같으면 RT를 Bearer로 내밀어 AT로 쓸 수 있다(케이스 45).
+      access-signing-secret: ${YRIS_AUTH_ACCESS_SIGNING_SECRET}
+      refresh-signing-secret: ${YRIS_AUTH_REFRESH_SIGNING_SECRET}
+      # 서명 키와 분리된 티켓 전용 키 — 티켓 키가 새도 AT·RT가 위조되지 않는다(2b 확정).
+      ticket-secret: ${YRIS_AUTH_TICKET_SECRET}
+      access-token-ttl: 10m
+      refresh-token-ttl: 14d
+      ticket-ttl: 10m
+    guest:
+      # 비회원 신원을 같은 브라우저에서 유지하는 기간 — 재발급마다 다시 센다. 서명 키는 RT 시크릿에서 유도한다.
+      ttl: 14d
+    cookie:
+      # 로컬은 http라 false. 운영·스테이지는 환경 변수로 true를 준다.
+      secure: ${YRIS_AUTH_COOKIE_SECURE:false}
+      state-ttl: 10m
+    oauth:
+      web-base-url: ${YRIS_WEB_BASE_URL:http://localhost:5173}
+      providers:
+        # ⚠️ redirect-uri는 provider 콘솔 등록값과 문자 단위로 같아야 한다(auth.md).
+        google:
+          client-id: ${YRIS_GOOGLE_CLIENT_ID:local-dev-client-id}
+          client-secret: ${YRIS_GOOGLE_CLIENT_SECRET}
+          redirect-uri: ${YRIS_GOOGLE_REDIRECT_URI:http://localhost:8080/auth/oauth/google/callback}
+          authorization-uri: https://accounts.google.com/o/oauth2/v2/auth
+          token-uri: https://oauth2.googleapis.com/token
+          user-info-uri: https://openidconnect.googleapis.com/v1/userinfo
+          # 이름·이메일·프로필 사진만 받는 최소 스코프 (C-4 최소 수집)
+          scope: openid email profile
+
+  signup:
+    # 회원가입 Slack 알림(SPEC-FDH-300) Incoming Webhook. 비면 보내지 않는다. 켜고 끄는 것은 어드민 스위치(signup_slack_notify_config).
+    slack-webhook-url: ${YRIS_SIGNUP_SLACK_WEBHOOK_URL:}
+
+  users:
+    nickname-ai:
+      # 닉네임 판정 스위치(OpenAI Decisions API AI 판정 · 12시간 제한 · 거절 시도 한도를 함께 켠다, ARCH-FDH-327 LD-11).
+      # 기본·운영은 꺼짐이다 — 꺼져 있으면 문자 검사와 금칙어·예약어 판정만 돈다. 운영은 처리방침·약관 시행 뒤 태스크 정의 env로 켠다.
+      # 로컬 실행(bootTestRun)은 OPENAI_API_KEY가 있을 때만 켠다(TestYrisCoreApplication).
+      enabled: ${YRIS_USERS_NICKNAME_AI_ENABLED:false}
+      # 켰는데 비면 서버가 뜨지 않는다(배포 롤백) — 키 배선 없이 AI 층이 조용히 빠지는 일을 막는다.
+      api-key: ${OPENAI_API_KEY:}
+      base-url: https://api.openai.com
+      # 차단 기준 확률의 기본값. 질문별 기준값은 어드민이 고치는 Redis 해시(config:nickname-ai:thresholds)에서 읽고,
+      # 그 칸을 읽지 못하고 마지막 값도 없을 때만 이 값을 쓴다(NicknameAiThresholds). 응답 확률이 기준값 이상이면 차단이다.
+      # 0~1, 소수 둘째 자리까지. 짝: admin-api yris.admin.nickname-ai.default-threshold — 함께 바꾼다(admin-api 대조 테스트가 이 줄을 읽는다).
+      threshold: ${YRIS_NICKNAME_AI_THRESHOLD} # [비공개] 운영 값 제외
+      # 판정 한 번 전체(연결·응답 헤더·본문)의 상한. 넘으면 판정 실패(503)다. 재시도하지 않는다.
+      timeout: 5s
+      attempt-limit:
+        # 거절 시도 한도의 기본값 — 어드민이 Redis 해시(config:nickname-ai:attempt-limit)에 적지 않았거나 칸이 깨졌을 때 쓴다.
+        # 1~100. 짝: admin-api yris.admin.nickname-ai.attempt-limit.default-max-rejections — 함께 바꾼다.
+        max-rejections: ${YRIS_NICKNAME_AI_ATTEMPT_LIMIT_MAX_REJECTIONS} # [비공개] 운영 값 제외
+        # 시간 창(분), 1~1440. 짝: admin-api yris.admin.nickname-ai.attempt-limit.default-window-minutes — 함께 바꾼다.
+        window-minutes: ${YRIS_NICKNAME_AI_ATTEMPT_LIMIT_WINDOW_MINUTES} # [비공개] 운영 값 제외
+      trace-purge:
+        # 탈퇴 회원의 Langfuse 기록 삭제 — 매일 새벽 5시(시간대는 잡이 Asia/Seoul 로 고정한다).
+        cron: ${YRIS_USERS_NICKNAME_AI_TRACE_PURGE_CRON:0 0 5 * * *}
+        # 한 회차의 삭제 요청 상한(요청 하나에 기록 50개). 중복 실행을 막지 않으므로 「최대 대수 × 이 값 ≤ Langfuse 하루 삭제 한도」를 지킨다.
+        max-batches: 5
+
+  observability:
+    langfuse:
+      # LLM 호출 관측(지금은 닉네임 AI 판정 하나)을 Langfuse OTel 엔드포인트로 보낸다. 기본·운영은 꺼짐이다.
+      # 운영은 처리방침·약관 시행 뒤 태스크 정의 env로 켠다. 로컬 실행은 local 프로필(src/test/resources/application-local.yaml)이 켠다.
+      enabled: ${YRIS_OBSERVABILITY_LANGFUSE_ENABLED:false}
+      # 환경 변수 이름은 AI 레포(chatbot-api·guide-generator)와 같다. 비면 팀 프로젝트 리전(jp.cloud)을 쓴다.
+      base-url: ${LANGFUSE_BASE_URL:}
+      # 켜져 있어도 둘 중 하나가 비면 기록 없이 뜨고 WARN 한 줄만 남긴다. 키는 로그에 남지 않는다.
+      public-key: ${LANGFUSE_PUBLIC_KEY:}
+      secret-key: ${LANGFUSE_SECRET_KEY:}
+      # 전송·삭제 요청 한 번의 제한 시간. 전송은 넘기면 버리고 다시 보내지 않는다 — 판정과 저장 응답은 기다리지 않는다.
+      timeout: 5s
+
+# ALB 헬스체크 계약 (yris-infra ecs-service 모듈): GET /actuator/health → 200
+# health만 노출한다 — ALB 경로 규칙(/auth/*·/v1/*)에 안 걸려 외부 공개는 안 됨.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  statsd:
+    metrics:
+      export:
+        # 앱 이상 신호 카운터(yris.*)와 커넥션 풀 지표(태그 pool)를 같은 태스크의 Datadog Agent 사이드카로 보낸다.
+        # 로컬·테스트엔 받을 에이전트가 없어 끈다 — qa·prod 프로파일이 켠다.
+        enabled: false
+        flavor: datadog
+        host: localhost
+        port: 8125
+
+server:
+  tomcat:
+    mbeanregistry:
+      # 요청 스레드 지표(tomcat.threads.busy·current·config.max)는 Tomcat의 JMX 등록에서 읽는다. Boot 기본은 등록을 꺼
+      # 그 지표가 아예 생기지 않는다 — 부하 중 「요청 스레드가 모자란가」를 보려고 켠다. 공개·내부 포트 커넥터가 따로라
+      # 태그 name이 둘(http-nio-8080·http-nio-8081)이다.
+      enabled: true
+
+logging:
+  structured:
+    # 콘솔에 한 줄 JSON — 필드 이름은 backend/observability.md(timestamp·level·service·traceId·logger·message).
+    # service는 레포 이름이다. 트레이스·지표의 서비스 이름(DD_SERVICE=core-api)은 로그 문맥의 dd.service로 따로 실린다.
+    format:
+      console: logstash
+    json:
+      rename:
+        "[@timestamp]": timestamp
+        logger_name: logger
+      add:
+        service: yris-core-api
+      customizer: com.yris.core.common.config.TraceIdLogCustomizer
+
+---
+# 클라우드 프로파일 (qa·prod 공용) — ECS 태스크 정의가 주입하는 환경변수로 배선.
+# 계약(yris-infra environments/*): SPRING_PROFILES_ACTIVE, DB_HOST, DB_PORT,
+# REDIS_HOST, REDIS_PORT 주입, DB_USERNAME·DB_PASSWORD는 Secrets Manager
+# (<redacted>)에서 키 분리 주입. 기본값을 두지 않는다 — 주입 누락은
+# 기동 실패로 즉시 드러나야 한다.
+# redis는 기본 문서의 로컬 기본값(SPRING_DATA_REDIS_*)을 태스크 주입 키로 덮는다 —
+# ElastiCache 주소는 실행 시점에만 알 수 있다.
+spring:
+  config:
+    activate:
+      on-profile: "qa | prod"
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/yris_core
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+
+yris:
+  cors:
+    # 운영 FE 오리진과 같이보기 확장(스토어 ID, FDH-17 — ARCH-FDH-234 §3)만 허용한다. 오리진은 시크릿이 아니라
+    # 배포 토폴로지 계약이라 리터럴로 둔다 — 바꿔야 하면 태스크 정의 env(YRIS_CORS_ALLOWED_ORIGINS)가 yaml보다
+    # 우선하므로 재빌드 없이 덮인다.
+    allowed-origins: https://yris.live,chrome-extension://bfeeeonfknhgbggnaimejilgfcbengpn
+  auth:
+    token:
+      access-signing-secret: ${YRIS_AUTH_ACCESS_SIGNING_SECRET}
+      refresh-signing-secret: ${YRIS_AUTH_REFRESH_SIGNING_SECRET}
+      ticket-secret: ${YRIS_AUTH_TICKET_SECRET}
+    oauth:
+      # OAuth 콜백 후 사용자를 돌려보낼 FE 오리진 — CORS와 같은 배포 토폴로지 계약이라 리터럴로 둔다.
+      # 기본 문서의 localhost 기본값이 프로드에 그대로 살면 콜백 302가 localhost로 착지한다.
+      web-base-url: https://yris.live
+  dynamodb:
+    warmup:
+      # 배포 직후 첫 작품 목록 요청이 저장소 연결 준비를 떠안지 않게 기동 때 예열한다.
+      enabled: true
+    keep-alive:
+      # 한동안 조용하던 서버에 동시 조회가 몰려도 새 연결을 맺지 않게 연결을 붙잡아 둔다.
+      enabled: true
+  guide-viewability:
+    snapshot:
+      # 목록 화면이 요청마다 저장소를 기다리지 않게 판정 사본을 쓴다.
+      enabled: ${YRIS_GUIDE_VIEWABILITY_SNAPSHOT_ENABLED:true}
+  seo:
+    # sitemap 수정일의 바닥값 — 가이드 주소의 첫 HTML에 본문을 처음 실은 날이다. 그날 모든 가이드의 첫 HTML이 바뀌었다.
+    # 게시 시각(guide_publication)이 이보다 늦은 회차만 그 시각을 쓴다.
+    content-epoch: 2026-10-28T00:00:00Z
+
+# 앱 이상 신호 카운터와 커넥션 풀 지표를 태스크의 Datadog Agent 사이드카(localhost:8125)로 보낸다.
+management:
+  statsd:
+    metrics:
+      export:
+        enabled: true
+  metrics:
+    tags:
+      # 사이드카의 통합 서비스 태그(core-api 트레이스·컨테이너 지표와 같은 service·env)를 이 지표에도 싣는다.
+      # 값은 ECS 모듈이 Datadog을 켤 때 넣는 DD_SERVICE·DD_ENV다. 끈 환경에서도 기동해야 하므로 서비스 이름과
+      # 활성 프로파일로 받친다.
+      service: ${DD_SERVICE:core-api}
+      env: ${DD_ENV:${spring.profiles.active}}
+      # JVM마다 다른 값. Fargate 지표엔 host가 없어, 태스크 둘이 같은 이름·태그로 보낸 게이지는 Datadog에서 한쪽이 다른
+      # 쪽을 덮는다 — 대시보드·모니터는 이 태그를 접어(max 등) 본다.
+      instance_id: ${random.uuid}

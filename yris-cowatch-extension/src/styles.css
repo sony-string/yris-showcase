@@ -1,0 +1,150 @@
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import '@astryxdesign/core/reset.css' layer(reset);
+@import '@astryxdesign/core/astryx.css' layer(astryx-base);
+@import '@astryxdesign/core/tailwind-theme.css';
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* `dark:` 변형은 OS 설정이 아니라 패널 테마(`<html data-theme>` — lib/theme.ts)를 따른다. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Yris 브랜드 색 — Astryx 시맨틱 밖의 시안 고유 색은 --color-brand-*로 얹는다(값 정본 = Figma).
+ * 다크 값은 Figma Color 컬렉션 Dark 모드 확정 대기 — 잠정 동일값. */
+@theme {
+  --color-brand-coral: #aa2d00;
+  --color-brand-coral-soft: #fbe4d8;
+  --color-brand-violet: #9070e0;
+  /* 흰 글씨를 커버 위에 얹는 카드(메인 블록)의 커버 자리표시 바탕과 그 위 글씨. accent의 라이트 값에
+   * 모드와 무관하게 고정한다 — accent는 다크에서 밝은 색으로 뒤집혀 그 위 흰 글씨가 묻힌다. */
+  --color-cover-under-text: #262626;
+  --color-on-cover-under-text: #ffffff;
+  /* 같이보기 채팅(Figma 「같이보기 채팅」) — 떠 있는 입력창·메뉴 바탕(bg-elevated)과 테두리, 항목 호버. */
+  --color-elevated: #ffffff;
+  --color-border-elevated: #ebebeb;
+  --color-hover: #f1f1f1;
+  /* 신고·차단 모달 딤(backdrop:bg-dim)과 클린챗 가림 알약(bg-mask-bg · text-mask-text). */
+  --color-dim: #00000073;
+  --color-mask-bg: #f4f4f4;
+  --color-mask-text: #8a8a8a;
+  /* 설문 공지 띠(core-web #237) — 옅은 보라 면과 「참여하기」 알약의 보라. 다크 값은 아래 :root 블록. */
+  --color-notice-surface: #ede8fa;
+  --color-brand-violet-ink: #6b4fcf;
+}
+
+/* 경기천년제목체 — 셀프호스팅 WOFF (공공누리 제1유형·출처표시. 고지: public/fonts/NOTICE.md).
+ * 웨이트 최소화: Light 300 · Medium 500 · Bold 700 (본문 Light 금지는 사용 규약 — design-system.md §6).
+ * 서브셋·woff2는 이연 — 폰트 수정 허용 여부 라이선스 미확정(도청 확인 대기, SPEC-FDH-26-setup §7 태스크 5). */
+@font-face {
+  font-family: 'GyeonggiTitle';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('/fonts/GyeonggiTitle-Light.woff') format('woff');
+}
+@font-face {
+  font-family: 'GyeonggiTitle';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/GyeonggiTitle-Medium.woff') format('woff');
+}
+@font-face {
+  font-family: 'GyeonggiTitle';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/GyeonggiTitle-Bold.woff') format('woff');
+}
+
+/* Astryx --font-family-* 토큰(SSOT)을 경기천년제목체 단독으로 연결 — heading·body 모두(design-system.md §6).
+ *
+ * 폰트는 "값의 정본 = Figma" 규칙(§2)의 명문 예외다 — 시안 --font-family-title(Noto Sans KR)은
+ * 팀 합의(경기천년제목체)를 미추종한 것으로 확정됐다(2026-07-28 재확인 · 시안 쪽 정리 필요).
+ * astryx.css 기본값을 같은 astryx-theme 레이어에서 뒤 순서로 덮는다 — 레이어를 이탈하지 않아
+ * 캐스케이드·레이어 순서 게이트(scripts/assert-css-layer-order.mjs) 불변. code 토큰은 monospace 유지. */
+@layer astryx-theme {
+  :root {
+    --font-family-heading:
+      'GyeonggiTitle', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+      'Apple SD Gothic Neo', 'Malgun Gothic', Helvetica, Arial, sans-serif;
+    --font-family-body:
+      'GyeonggiTitle', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+      'Apple SD Gothic Neo', 'Malgun Gothic', Helvetica, Arial, sans-serif;
+  }
+}
+
+/* 크롬은 확장 페이지의 body에 시스템 글꼴을 기본으로 넣는다 — html에 건 글꼴이 body에서 끊겨 경기천년제목체가
+ * 한 번도 쓰이지 않았다(글꼴 파일도 로드되지 않음). html 것을 잇게 되돌린다.
+ *
+ * 크롬이 넣는 규칙은 레이어 밖 author 규칙이라 레이어 안에서는 못 이긴다(실측) — 이 한 줄만 레이어 밖에 두고
+ * 선택자를 한 단계 높인다. body 자신의 글꼴만 바꾸므로 레이어 순서에는 영향이 없다. 같이 들어오는 글자 크기
+ * 75%는 그대로 둔다 — 크기를 적지 않은 글자가 여기에 기대고 있다. */
+html body {
+  font-family: inherit;
+}
+
+/* Yris 팔레트 — **값의 정본은 Figma다**(2026-07-28 역전 확정 · design-system.md §2).
+ *
+ * 값 출처: Figma(KlK94NKv8MaH9RHiPjRbYY)의 변수 실측. 시안 팔레트는 theme-neutral과 대부분
+ * 일치하지만, theme-neutral/theme.css는 `@scope ([data-astryx-theme="neutral"])`로 스코프돼
+ * `<Theme>` 프로바이더 없이는 한 줄도 적용되지 않는다(이 앱은 프로바이더 없이 CSS만 쓴다 —
+ * import만 하고 통째로 사장되고 있었다). 그래서 import를 걷어내고 시안이 실제로 참조하는
+ * 변수만 여기 명시한다. 폰트 블록과 같은 선례(같은 레이어 · 뒤 순서 · :root).
+ *
+ * 다크 값은 시안 미제공이라 theme-neutral의 다크 값을 잠정 계승한다(라이트만 Figma 확정). */
+@layer astryx-theme {
+  :root {
+    --color-accent: light-dark(#262626, #ebebeb);
+    --color-text-accent: light-dark(#262626, #ebebeb);
+    --color-on-accent: light-dark(#ffffff, #171717);
+    --color-background-body: light-dark(#f1f1f1, #1b1b1b);
+    --color-background-surface: light-dark(#ffffff, #262626);
+    --color-background-muted: light-dark(#f1f1f1, #1b1b1b);
+    --color-border: light-dark(#ebebeb, #ffffff1a);
+    /* 시안 email-input 테두리 = neutral/400(#a3a3a3) — 브리지 border-strong이 이 변수를 참조한다. */
+    --color-border-emphasized: light-dark(#a3a3a3, #525252);
+    --color-text-primary: light-dark(#171717, #fafafa);
+    --color-text-secondary: light-dark(#6b6b6b, #a3a3a3);
+    /* 시안 color/status/error(Figma Color 컬렉션 Light·Dark 확정값) — 내보내기 실패 알림 글자(FDH-234 P28e). */
+    --color-error: light-dark(#a50c25, #ffc6c1);
+
+    /* 시안 고유 브랜드 변수 — Astryx 시맨틱 밖이라 별도 이름을 쓴다(brand-* 접두).
+     * coral: COMING SOON 배지(--color-brand-coral-soft/--color-brand-coral).
+     * violet: 로고의 보라 — 비회원 안내 카드. 다크에서는 한 단 밝은 보라를 쓴다(core-web과 같은 값).
+     * accent-blue: 이어보기 카드 상단 스트립(--brand-accent/blue). 다크 값 시안 부재 — 단일값 잠정. */
+    --color-brand-coral: light-dark(#aa2d00, #ffc9a2);
+    --color-brand-coral-soft: light-dark(#fbe4d8, #ffa2583d);
+    --color-brand-violet: light-dark(#9070e0, #b080f0);
+    --color-brand-accent-blue: #7fb2ff;
+    /* EpisodeModal close-chip 배경(--color/overlay/scrim). 라이트·다크 공용 다크 스크림 —
+     * 배경이 고정 다크라 전경(on-scrim)도 모드 무관 고정 흰색이다. */
+    --color-overlay-scrim: #181d26;
+    --color-on-scrim: #ffffff;
+
+    /* 같이보기 채팅 — Figma color/background/elevated · color/border/elevated · color/background/hover ·
+     * color-shadow(라이트·다크 모두 Figma 확정값). Astryx 그림자 색도 이 값으로 맞춘다. */
+    --color-elevated: light-dark(#ffffff, #2d2d2d);
+    --color-border-elevated: light-dark(#ebebeb, #ffffff24);
+    --color-hover: light-dark(#f1f1f1, #ffffff14);
+    --color-shadow: light-dark(#0000001a, #0000004d);
+    /* Figma color/overlay/dim-alpha · FDH240/MaskPill 바탕·글씨. */
+    --color-dim: light-dark(#00000073, #000000a6);
+    --color-mask-bg: light-dark(#f4f4f4, #ffffff0f);
+    --color-mask-text: light-dark(#8a8a8a, #8f8f8f);
+    /* 설문 공지 띠(core-web #237 — 값은 core-web `src/styles.css`와 같다). 면은 로고 보라(#9070e0)를 라이트 흰
+     * 표면에 16%, 다크 바탕(#1b1b1b)에 18% 섞은 불투명 색이고 위 글자는 text-primary(라이트 15.0:1 · 다크 13.2:1)다.
+     * violet-ink는 「참여하기」 알약 바탕 — brand-violet은 흰 바탕 대비가 3.8:1이라 라이트는 한 단 어둡게, 다크는
+     * brand-violet 다크 값 그대로다. 알약 글자는 text-on-accent(라이트 흰색 5.8:1 · 다크 검정 6.1:1). */
+    --color-notice-surface: light-dark(#ede8fa, #302a3e);
+    --color-brand-violet-ink: light-dark(#6b4fcf, #b080f0);
+
+    /* radius — 시안 스케일(inner 8 · element 12 · container 16)이 Astryx 기본(4·8·12)과
+     * 전부 한 단계 어긋난다. 토큰 값의 정본은 Figma다(§2) — Astryx 컴포넌트(Dialog·Button 등)가
+     * 이 변수를 참조하므로 여기서 한 번에 정합된다. */
+    --radius-inner: 8px;
+    --radius-element: 12px;
+    --radius-container: 16px;
+  }
+}

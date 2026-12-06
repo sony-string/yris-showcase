@@ -1,0 +1,37 @@
+# 시험용 답변 엔진 설정 — 모델 이름은 가짜다(실제 모델명을 시험 기대값에 박지 않는다, LD-13).
+# 상한은 저장소의 `config/guide_chat.toml`과 같고, 요청 수준 재시도만 0이다(시험이 기다리지 않게).
+
+[loop]
+model = "test-loop-model"
+reasoning_effort = "medium"
+max_rounds = 3
+max_output_tokens = 4000
+
+[guard]
+model = "test-guard-model"
+
+[summary]
+model = "test-summary-model"
+
+[translate]
+model = "test-translate-model"
+
+[judge]
+model = "test-judge-model"
+
+[embed]
+model = "test-embed-model"
+
+[tools]
+max_result_chars = 12000
+max_total_chars = 60000
+
+[search]
+top_k = 8
+min_subtitle = 2
+max_source_lines = 6
+
+[llm]
+call_timeout_s = 30
+chunk_gap_s = 20
+max_retries = 0

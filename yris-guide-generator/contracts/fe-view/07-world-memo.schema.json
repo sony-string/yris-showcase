@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "csh-fe/world-memo",
+  "title": "FE · 세계관 메모 (World Memo)",
+  "description": "fold/relevance/선택적 compaction과 시즌 헤더 보정이 끝난 세계관 메모 view.",
+  "type": "object",
+  "required": ["seasonId", "episodeId", "episodeAbsolute", "worldMemo"],
+  "additionalProperties": false,
+  "properties": {
+    "seasonId": { "type": "integer", "minimum": 1 },
+    "episodeId": { "type": "integer", "minimum": 1 },
+    "episodeAbsolute": { "type": "integer", "minimum": 1 },
+    "worldMemo": {
+      "type": "array",
+      "description": "세계관 메모 항목 배열. 배열 순서 = 항목이 나온 회차의 오름차순(파이프라인 보장). FE는 받은 순서 그대로 렌더하며 재정렬하지 않는다. **항목 수는 파이프라인이 정한다**: 관련도 선택이 항목(카드) 단위 상한으로 이루어지고, 선택 항목이 압축 임계 이상이면 LLM 압축 카드가 이 배열을 **대체**한다(카드도 같은 항목 스키마를 만족하는 이 배열의 원소이며 별도 요약 슬롯은 없다). 압축 실패·게이트 폐기 시에는 상한까지 잘린 원문 항목이 그대로 실린다. 상한·임계 값은 운영 설정이라 계약이 개수를 고정하지 않는다 — FE는 받은 개수를 그대로 렌더한다.",
+      "items": {
+        "type": "object",
+        "required": ["title", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "title": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    }
+  }
+}

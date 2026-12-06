@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "csh-fe/battle-record",
+  "title": "FE · 전투 기록 (Battle Record)",
+  "description": "참여자 이름 resolve와 종료 시점 gate가 끝난 최신 전투 카드 view.",
+  "type": "object",
+  "required": ["note", "battle"],
+  "additionalProperties": false,
+  "properties": {
+    "note": { "type": "string" },
+    "battle": {
+      "type": "array",
+      "description": "전투 카드 배열. **최신 N건만** 실린다(파이프라인이 오래된 전투부터 뺀다 — 상한 값은 운영 설정). 배열 순서 = 전투 시작 회차의 오름차순. FE는 받은 순서·개수를 그대로 렌더한다.",
+      "items": {
+        "type": "object",
+        "required": ["startEp", "endEp", "title", "titleSub", "place", "cause", "sidesLabel", "sides", "result", "aftermath"],
+        "additionalProperties": false,
+        "properties": {
+          "startEp": { "type": "integer", "minimum": 1 },
+          "endEp": { "type": ["integer", "null"] },
+          "title": { "type": "string" },
+          "titleSub": { "type": "string" },
+          "place": { "type": "string" },
+          "cause": { "type": "string" },
+          "sidesLabel": { "type": "string" },
+          "sides": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "forces"],
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string" },
+                "forces": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["role", "members"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "role": { "type": "string" },
+                      "members": { "type": "array", "items": { "type": "string" } }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "result": { "type": "string" },
+          "aftermath": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

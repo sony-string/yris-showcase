@@ -1,0 +1,17 @@
+# 빌드 컨텍스트 최소화 + 로컬 상태가 이미지에 스미는 것 방지
+.git/
+.github/
+.claude/
+.venv/
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+tests/
+conftest.py
+evalset/

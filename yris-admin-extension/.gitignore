@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# 빌드 산출물 — 운영 dist, 개발 dist-dev
+dist/
+dist-dev/
+# 릴리스 패키지(npm run package) — Release에 붙는 zip·sha256·노트
+release/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# 확장 개인키는 레포에 두지 않는다(공개키만 src/manifest.ts에 있다).
+*.pem
+
+# Test artifacts
+coverage/
+
+# TypeScript build info
+*.tsbuildinfo
+
+# Python
+__pycache__/
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.sw?
+.gstack/

@@ -1,0 +1,40 @@
+{
+  "name": "yris-admin-extension",
+  "version": "0.7.0",
+  "private": true,
+  "type": "module",
+  "description": "Yris 어드민 OTT(넷플릭스·TVING·쿠팡플레이) 수집 크롬 확장 — MV3 + Vite + TypeScript",
+  "scripts": {
+    "build": "npm run typecheck && vite build",
+    "build:dev": "vite build --mode development",
+    "package": "npm run build && node scripts/package.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run --reporter=verbose",
+    "test:watch": "vitest",
+    "icons": "python3 scripts/make-icons.py"
+  },
+  "dependencies": {
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-import-x": "^4.17.1",
+    "globals": "^17.11.0",
+    "jiti": "^2.7.0",
+    "jsdom": "^29.1.1",
+    "msw": "^2.15.0",
+    "prettier": "^3.9.6",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.67.0",
+    "vite": "^8.1.3",
+    "vitest": "^4.1.8"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

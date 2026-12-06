@@ -1,0 +1,87 @@
+{
+  "weekStart": "2026-10-25T15:00:00Z",
+  "weekEnd": "2026-11-01T15:00:00Z",
+  "slots": [
+    {
+      "slotId": "01a18648-698b-758b-ad0d-07b3c4c17c38",
+      "startsAt": "2026-10-29T06:30:00Z",
+      "endsAt": "2026-10-29T06:58:00Z",
+      "anime": {
+        "cowatchTitleId": 1,
+        "animeId": null,
+        "title": {
+          "ko": "장송의 프리렌",
+          "en": "Frieren: Beyond Journey's End"
+        },
+        "coverAssetUrl": null,
+        "bannerAssetUrl": null
+      },
+      "episodeRange": {
+        "start": { "cowatchEpisodeId": 1, "season": 1, "episode": 1 },
+        "end": { "cowatchEpisodeId": 1, "season": 1, "episode": 1 }
+      },
+      "scheduledBy": {
+        "userId": "01a1834b-4369-74ce-bafa-cdbc80fb5f4c",
+        "nickname": "예시회원1",
+        "nicknameCode": "892186"
+      },
+      "status": "ENDED",
+      "roomId": null,
+      "discordEventId": null
+    },
+    {
+      "slotId": "01a1866f-fecb-7375-a5dd-aa7078251df4",
+      "startsAt": "2026-10-29T07:30:00Z",
+      "endsAt": "2026-10-29T08:26:00Z",
+      "anime": {
+        "cowatchTitleId": 1,
+        "animeId": null,
+        "title": {
+          "ko": "장송의 프리렌",
+          "en": "Frieren: Beyond Journey's End"
+        },
+        "coverAssetUrl": null,
+        "bannerAssetUrl": null
+      },
+      "episodeRange": {
+        "start": { "cowatchEpisodeId": 1, "season": 1, "episode": 1 },
+        "end": { "cowatchEpisodeId": 2, "season": 1, "episode": 2 }
+      },
+      "scheduledBy": {
+        "userId": "0199e2e0-0000-7000-8000-00000000000c",
+        "nickname": "시험씨",
+        "nicknameCode": "001003"
+      },
+      "status": "ENDED",
+      "roomId": null,
+      "discordEventId": null
+    },
+    {
+      "slotId": "01a1872a-a38d-77f3-b1b8-b2b70687c115",
+      "startsAt": "2026-10-29T10:30:00Z",
+      "endsAt": "2026-10-29T12:21:00Z",
+      "anime": {
+        "cowatchTitleId": 1,
+        "animeId": null,
+        "title": {
+          "ko": "장송의 프리렌",
+          "en": "Frieren: Beyond Journey's End"
+        },
+        "coverAssetUrl": null,
+        "bannerAssetUrl": null
+      },
+      "episodeRange": {
+        "start": { "cowatchEpisodeId": 1, "season": 1, "episode": 1 },
+        "end": { "cowatchEpisodeId": 4, "season": 1, "episode": 4 }
+      },
+      "scheduledBy": {
+        "userId": "01a1872a-7488-71d3-8bc8-da7681f112f9",
+        "nickname": "예시회원2",
+        "nicknameCode": "953321"
+      },
+      "status": "OPEN",
+      "roomId": "r_01a1872b8ac67b76955cefc4f784881a",
+      "discordEventId": null
+    }
+  ]
+}

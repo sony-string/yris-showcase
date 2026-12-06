@@ -1,0 +1,289 @@
+plugins {
+	id 'java'
+	id 'java-test-fixtures'
+	id 'jvm-test-suite'
+	id 'org.springframework.boot' version '4.1.2'
+	id 'io.spring.dependency-management' version '1.1.7'
+	id 'com.diffplug.spotless' version '8.11.0'
+	id 'checkstyle'
+	id 'org.gradle.test-retry' version '1.6.6'
+}
+
+group = 'com.yris'          // 베이스 패키지: com.yris.cowatch (group + artifact 'cowatch')
+version = '0.0.1-SNAPSHOT'
+
+ext {
+	archunitVersion = '1.5.1'
+	// CI에서 통합 테스트를 다시 돌리는 실패 수 상한 — 넘으면 다시 돌리지 않고 실패로 끝낸다(진짜 회귀가 재시도에 묻히지 않게).
+	// 샤드(잡)마다 따로 센다 — 세 샤드면 전체 최대 9.
+	integrationTestRetryMaxFailures = 3
+	// core가 발급한 액세스 토큰(HS256) 검증·테스트 토큰 서명이 같은 버전을 쓴다. Boot 4.1 BOM이 이 좌표를 관리하지 않는다(core와 같은 버전).
+	nimbusJoseJwtVersion = '10.10'
+}
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+// 임베디드 DB 재유입 차단(backend/testing.md 테스트 DB 절).
+// H2가 클래스패스에 오르면, 컨테이너를 못 받은 테스트가 부팅 실패 대신
+// 조용히 인메모리 H2 위에서 초록으로 통과한다 — 결정이 코드에서 무효화되는 유일한 경로다.
+// 직접 선언뿐 아니라 전이 의존으로 딸려오는 것도 여기서 막는다.
+configurations.configureEach {
+	exclude group: 'com.h2database'
+	exclude group: 'org.hsqldb'
+	exclude group: 'org.apache.derby'
+	exclude group: 'org.springframework.boot', module: 'spring-boot-h2console'
+}
+
+// 포맷: Spotless(google-java-format)가 전담한다. `./gradlew spotlessApply`로 정리.
+// 참고: palantir-java-format은 JDK 25 런타임에서 실행되지 않아(javac 내부 API 변경) google-java-format을 사용한다.
+spotless {
+	java {
+		target 'src/**/*.java'
+		googleJavaFormat('1.36.1')
+		removeUnusedImports()
+		trimTrailingWhitespace()
+		endWithNewline()
+	}
+}
+
+// 컨벤션: Checkstyle(Google Java Style 기반)이 네이밍·import·구조만 검사한다.
+// 들여쓰기 등 포맷은 Spotless가 소유하므로 포맷 전용 모듈은 제외했다.
+checkstyle {
+	toolVersion = '10.26.1'
+	configFile = file("${rootDir}/config/checkstyle/checkstyle.xml")
+	maxWarnings = 0      // 경고도 빌드 실패로 취급
+	ignoreFailures = false
+}
+
+// 소스셋 목록의 소유자는 Gradle이다. CI가 checkstyle 태스크를 손으로 나열하면
+// 새 소스셋이 생겼을 때 그 소스셋만 무검사로 샌다.
+// 채팅 표 만료 칸 백필 — 운영 자격으로 로컬에서 한 번 돌리는 도구다(앱 태스크 권한으로는 표를 훑지 못한다). 기본은 드라이런.
+// 예: ./gradlew chatTtlBackfill -PbackfillArgs="--table <redacted>"            (드라이런)
+//     ./gradlew chatTtlBackfill -PbackfillArgs="--table <redacted> --execute"  (실제 실행)
+// 인자 전체는 com.yris.cowatch.chat.tool.ChatMessageTtlBackfillMain 설명에 있다.
+tasks.register('chatTtlBackfill', JavaExec) {
+	group = 'yris ops'
+	description = '채팅 표의 expiresAt 없는 옛 항목을 messageId의 작성 시각 + 90일로 채운다(기본 드라이런)'
+	classpath = sourceSets.main.runtimeClasspath
+	mainClass = 'com.yris.cowatch.chat.tool.ChatMessageTtlBackfillMain'
+	workingDir = rootProject.projectDir
+	args = providers.gradleProperty('backfillArgs').orElse('').get().tokenize(' ')
+}
+
+tasks.register('checkstyleAll') {
+	group = 'verification'
+	description = '전 소스셋 Checkstyle'
+	dependsOn tasks.withType(Checkstyle)
+}
+
+dependencies {
+	// ALB 헬스체크(/actuator/health)만 노출한다.
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	// 방 정본·로비 집합·닉네임 캐시. cowatch의 Redis는 방·채팅이 함께 쓴다.
+	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+	implementation 'org.springframework.boot:spring-boot-starter-flyway'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	// core가 발급한 액세스 토큰(HS256)을 검증한다.
+	implementation "com.nimbusds:nimbus-jose-jwt:${nimbusJoseJwtVersion}"
+	// 비번방 입장 코드 해시(BCrypt). 필요한 것은 해싱 함수 하나뿐이라 스타터가 아니라 crypto 모듈만 붙인다 —
+	// 필터체인·자동설정이 딸려 오지 않게 한다(버전은 Boot BOM). 인증은 이 레포의 토큰 필터가 한다.
+	implementation 'org.springframework.security:spring-security-crypto'
+	// 채팅 STOMP 전송·수신. WebSocket 설정·인터셉터 자체는 방 담당 소유다.
+	implementation 'org.springframework.boot:spring-boot-starter-websocket'
+	// 서버 간 브리지 — 방 이벤트와 강퇴·종료 명령을 RabbitMQ로 다른 서버에 전한다.
+	implementation 'org.springframework.boot:spring-boot-starter-amqp'
+	implementation 'org.flywaydb:flyway-database-postgresql'
+	// 채팅 메시지 저장. Boot BOM이 AWS 좌표를 관리하지 않아 SDK BOM을 직접 얹는다(yris-core-api와 같은 버전).
+	implementation platform('software.amazon.awssdk:bom:2.59.3')
+	implementation 'software.amazon.awssdk:dynamodb'
+	// 실시간 연결 수 게이지 하나를 CloudWatch로 낸다(오토스케일 지표). Boot 4.1은 이 레지스트리를 자동 설정하지 않아 설정 클래스가 켤 때만 만든다.
+	implementation 'io.micrometer:micrometer-registry-cloudwatch2'
+	// 커넥션 풀 지표를 같은 태스크의 Datadog Agent 사이드카로 내보낸다. 내보내기는 qa·prod에서만 켜고,
+	// 필터가 풀 지표만 통과시킨다(MetricsExportConfig).
+	implementation 'io.micrometer:micrometer-registry-statsd'
+	// 티어표 공유 미리보기 첫 HTML — 웹 index.html의 머리를 바꾼다(core-api 가이드 페이지와 같은 버전).
+	implementation 'org.jsoup:jsoup:1.24.1'
+	// 미리보기 그림의 포스터 읽기 — 어드민이 올린 포스터는 WebP인데 JDK ImageIO는 WebP를 읽지 못한다. 순수 자바 ImageIO 플러그인이다.
+	implementation 'com.twelvemonkeys.imageio:imageio-webp:3.15.3'
+	compileOnly 'org.projectlombok:lombok'
+	developmentOnly 'org.springframework.boot:spring-boot-devtools'
+	runtimeOnly 'org.postgresql:postgresql'
+	annotationProcessor 'org.projectlombok:lombok'
+
+	// testFixtures — 두 테스트 소스셋이 공유하는 Testcontainers 설정·정리 헬퍼가 산다.
+	// dependency-management 플러그인이 testFixtures 구성에는 BOM을 얹지 않아 직접 붙인다.
+	testFixturesImplementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+	testFixturesImplementation 'org.springframework.boot:spring-boot-test'
+	// 메타 애노테이션(@PostgresDataJpaTest 등)이 @DataJpaTest·@SpringBootTest를 합성한다.
+	testFixturesImplementation 'org.springframework.boot:spring-boot-data-jpa-test'
+	testFixturesImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testFixturesImplementation 'org.testcontainers:testcontainers-postgresql'
+	// 서버 간 브리지의 브로커. 운영 엔진과 같은 major.minor 이미지를 쓴다. 느린 연결·조용한 끊김은 그 앞에 세운 프록시로 만든다.
+	testFixturesImplementation 'org.testcontainers:testcontainers-rabbitmq'
+	testFixturesImplementation 'org.testcontainers:testcontainers-toxiproxy'
+	testFixturesImplementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	// 테스트가 core와 같은 방식으로 서명한 액세스 토큰을 만든다(TestTokens) — main과 같은 버전.
+	testFixturesApi "com.nimbusds:nimbus-jose-jwt:${nimbusJoseJwtVersion}"
+	// 로그 내용(방제·토큰이 실리지 않는지)을 단언하는 CapturedLogs가 로거에 직접 붙는다.
+	testFixturesImplementation 'ch.qos.logback:logback-classic'
+	// 작품 조회 계약 테스트(추상 클래스)를 가짜의 단위 테스트(test)와 실제 구현의 통합 테스트(integrationTest)가 함께 상속한다.
+	testFixturesImplementation 'org.junit.jupiter:junit-jupiter-api'
+	testFixturesImplementation 'org.assertj:assertj-core'
+
+	testImplementation testFixtures(project())
+	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+	testImplementation 'org.testcontainers:testcontainers-postgresql'
+	testImplementation "com.tngtech.archunit:archunit-junit5:${archunitVersion}"
+	// 표 검사가 위반한 제약 이름을 드라이버 오류 본문(ServerErrorMessage)에서 읽는다 — 어드민의 409 변환이 그 이름에 기대기 때문이다.
+	testImplementation 'org.postgresql:postgresql'
+	testCompileOnly 'org.projectlombok:lombok'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testAnnotationProcessor 'org.projectlombok:lombok'
+}
+
+// 테스트 티어 분리(backend/testing.md). 통합 테스트(@SpringBootTest)는 src/integrationTest 소스셋에
+// 물리적으로 격리한다 — 태그 누락에 의한 오분류가 원리적으로 불가하다.
+testing {
+	suites {
+		configureEach {
+			useJUnitJupiter()
+			targets {
+				all {
+					testTask.configure {
+						// 통과한 테스트의 @DisplayName도 콘솔에 보이게 한다(backend/conventions.md 유닛 테스트 규약).
+						testLogging {
+							events 'passed', 'skipped', 'failed'
+							displayGranularity = 0
+						}
+					}
+				}
+			}
+		}
+
+		test {
+			targets {
+				all {
+					testTask.configure {
+						// TestcontainersEnforcementTest가 integrationTest 소스셋까지 검사한다 —
+						// 산출 디렉터리가 있어야 읽을 수 있다.
+						dependsOn tasks.named('compileIntegrationTestJava')
+						// 기본 512MB로는 CI의 x64 JVM에서 슬라이스 컨텍스트 캐시와 ArchUnit 임포트를 못 담는다.
+						maxHeapSize = '1g'
+					}
+				}
+			}
+		}
+
+		integrationTest(JvmTestSuite) {
+			dependencies {
+				implementation project()
+				implementation testFixtures(project())
+				implementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+				implementation 'org.springframework.boot:spring-boot-starter-flyway-test'
+				implementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+				implementation 'org.springframework.boot:spring-boot-testcontainers'
+				implementation 'org.testcontainers:testcontainers-junit-jupiter'
+				implementation 'org.testcontainers:testcontainers-postgresql'
+				// 채팅 통합 테스트가 STOMP 클라이언트로 붙고, 재전송 확인 키(Redis)와 저장 항목(DynamoDB)을 직접 확인한다.
+				implementation 'org.springframework.boot:spring-boot-starter-websocket'
+				implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+				// 브리지 통합 테스트가 브로커에 원시 메시지를 넣고 컨테이너·연결 팩토리를 직접 다룬다.
+				implementation 'org.springframework.boot:spring-boot-starter-amqp'
+				// 방 통합 테스트가 지표(복구·기록 실패 수)를 MeterRegistry로 읽는다.
+				implementation 'org.springframework.boot:spring-boot-starter-actuator'
+				implementation platform('software.amazon.awssdk:bom:2.59.3')
+				implementation 'software.amazon.awssdk:dynamodb'
+				// 실시간 연결 통합 테스트가 CloudWatch·StatsD 레지스트리 모양을 가짜 클라이언트로 본다.
+				implementation 'io.micrometer:micrometer-registry-cloudwatch2'
+				implementation 'io.micrometer:micrometer-registry-statsd'
+				compileOnly 'org.projectlombok:lombok'
+				annotationProcessor 'org.projectlombok:lombok'
+				// 통합 테스트 JVM을 테스트 전에 한 번 준비하는 IntegrationTestSession(LauncherSessionListener)이 구현한다. 실행 시점 의존은 jvm-test-suite가 붙인다.
+				compileOnly 'org.junit.platform:junit-platform-launcher'
+			}
+
+			targets {
+				all {
+					testTask.configure {
+						shouldRunAfter(tasks.named('test'))
+						// 설정이 서로 다른 테스트 컨텍스트가 캐시 상한(32)까지 열려 있고 하나가 약 11MB다. 캐시가 찬 끝 무렵에는
+						// 전체 GC 뒤에도 약 510MB가 남아, 상한을 그 세 배 가까이 둔다.
+						// 닫힌 컨텍스트도 Boot 조건 평가의 소프트 참조 캐시(환경 → 톰캣 → 컨텍스트)에 남는다. 소프트 참조는 메모리가 모자랄
+						// 때만 비워져 그동안 힙을 차지하고 GC를 무겁게 하므로, 테스트 JVM에서는 GC마다 비운다.
+						maxHeapSize = '1536m'
+						jvmArgs '-XX:SoftRefLRUPolicyMSPerMB=0'
+						// 테스트 클래스를 JVM 여러 개에 나눠 동시에 돈다. 컨테이너가 JVM마다 따로 떠서 JVM끼리는 Redis·DB·브로커를 나누지 않고,
+						// JVM 안에서는 지금처럼 순차라 공유 컨테이너를 멈추거나 비우는 테스트의 전제(TestcontainersConfiguration)가 그대로다.
+						// 로컬 기본 3 — JVM마다 컨테이너 한 벌이 더 뜬다. CI는 2코어 러너에서 타이밍 테스트가 흔들려 1이고, 대신 잡을 샤드로 나눈다.
+						// -PitForks=N으로 바꾼다.
+						maxParallelForks = providers.gradleProperty('itForks')
+								.map { it as int }
+								.getOrElse(System.getenv('CI') == 'true' ? 1 : 3)
+						// CI 샤드(-PitShard=bridge|realtime|rest) — 잡마다 한 샤드를 돌린다(.github/workflows/pr-ci.yml). 모든 클래스가 정확히
+						// 한 샤드에 든다: bridge는 common.realtime 안의 브리지·종료 계열, realtime은 common.realtime에서 bridge를 뺀 나머지,
+						// rest는 common.realtime 밖 전부다. realtime·rest를 목록이 아니라 제외로 정의해 새 클래스도 어느 샤드에서든 돈다.
+						// 샤드가 테스트를 하나도 고르지 못하면 Gradle이 실패시킨다(failOnNoMatchingTests 기본값). 샤드를 주지 않으면 전부 돈다.
+						def itShard = providers.gradleProperty('itShard')
+						if (itShard.present) {
+							def realtime = 'com.yris.cowatch.common.realtime.'
+							def bridge = ['Bridge*', 'ShutdownIntegrationTest*', 'RabbitReconnectContractIntegrationTest*']
+									.collect { realtime + it }
+							filter {
+								switch (itShard.get()) {
+									case 'bridge':
+										bridge.each { includeTestsMatching it }
+										break
+									case 'realtime':
+										includeTestsMatching realtime + '*'
+										bridge.each { excludeTestsMatching it }
+										break
+									case 'rest':
+										excludeTestsMatching realtime + '*'
+										break
+									default:
+										throw new GradleException("알 수 없는 itShard '${itShard.get()}' — bridge·realtime·rest 중 하나")
+								}
+							}
+						}
+						// 2코어 CI 러너에서는 실시간 타이밍 테스트가 드물게 흔들린다 — CI(CI=true)에서만 실패한 테스트를 한 번 다시 돌린다.
+						// 재시도로 통과한 테스트는 리포트에 flaky로 남는다. 로컬 게이트는 재시도 없이 통과해야 한다.
+						if (System.getenv('CI') == 'true') {
+							retry {
+								maxRetries = 1
+								maxFailures = integrationTestRetryMaxFailures
+								failOnPassedAfterRetry = false
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+// jvm-test-suite 는 test 스위트만 check 에 자동 연결한다. 배선하지 않으면
+// ./gradlew build 가 통합 테스트를 한 번도 돌리지 않고 초록이 된다 — 로컬 게이트에 구멍이 남는다.
+// CI 는 test·integrationTest 를 직접 호출하므로 ci.md 의 2스텝 분리는 그대로다.
+tasks.named('check') {
+	dependsOn(testing.suites.integrationTest)
+}
+
+// 배포 아티팩트는 이름 고정 — Dockerfile이 글롭 없이 build/libs/application.jar 를 집는다.
+// testFixtures jar 가 build/libs 에 함께 떨어지므로 *.jar 글롭은 두 파일을 잡는다.
+tasks.named('bootJar') {
+	archiveFileName = 'application.jar'
+}

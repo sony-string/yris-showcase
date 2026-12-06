@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+
+# uv
+.venv/
+
+# 로컬 파이프라인 config(예시 config만 커밋 — pipeline.example.toml)
+config/pipeline.toml
+config/*.local.toml
+
+# 환경
+.env

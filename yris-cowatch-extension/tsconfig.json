@@ -1,0 +1,14 @@
+{
+  "extends": "./.wxt/tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    /* i18n 번들(`src/locales/*.json`)을 코드·테스트가 직접 import 한다. */
+    "resolveJsonModule": true,
+
+    /* core-web과 같은 엄격 규칙 — 완화 금지(conventions.md §3). */
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noUncheckedSideEffectImports": true
+  },
+  "include": ["src", "e2e", ".wxt/wxt.d.ts"]
+}

@@ -1,0 +1,53 @@
+package com.yris.admin.reveal.dto.api.external.response;
+
+import java.util.List;
+
+/**
+ * 미리보기·저장·되돌리기 응답 — 세 경로가 같은 모양이다.
+ *
+ * @param rows 바꾼(바꿀) 줄마다 방향과 가림이 바뀌는 회차 구간
+ * @param views 다시 만들어질 뷰 수 — 되돌리기는 전부 0이다
+ * @param changeIds 남긴 변경 기록 번호. 미리보기는 빈 목록이다
+ */
+public record NameRevealResultResponse(List<RowChange> rows, Views views, List<Long> changeIds) {
+
+  /**
+   * 줄 하나의 변화.
+   *
+   * @param nameKey 이름 키
+   * @param before 지금 공개 회차. {@code null}은 끝까지 가림이다
+   * @param after 새 공개 회차
+   * @param direction {@code unmask}(앞당김) · {@code mask}(늦춤) · {@code none}(그대로)
+   * @param rangeFrom 가림이 바뀌는 첫 회차
+   * @param rangeTo 가림이 바뀌는 마지막 회차
+   */
+  public record RowChange(
+      String nameKey,
+      Integer before,
+      Integer after,
+      String direction,
+      Integer rangeFrom,
+      Integer rangeTo) {}
+
+  /**
+   * 다시 만들어질 뷰 수 — 상태 칸은 {@code GET /rebuild-pending}과 같은 칸이다.
+   *
+   * @param total 전체
+   * @param approved 승인
+   * @param published 게시 중
+   * @param hidden 숨김
+   * @param other 그 밖(초안·검증)
+   * @param adminEdited 사람이 고친 판 — 저장 안내의 «다시 볼 뷰» 수
+   * @param mask 가림이 새로 생기는 뷰
+   * @param unmask 가림이 풀리는 뷰
+   */
+  public record Views(
+      long total,
+      long approved,
+      long published,
+      long hidden,
+      long other,
+      long adminEdited,
+      long mask,
+      long unmask) {}
+}

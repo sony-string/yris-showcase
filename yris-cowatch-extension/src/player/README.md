@@ -1,0 +1,1 @@
+[비공개] 이 폴더의 넷플릭스·TVING·쿠팡플레이 플랫폼별 플레이어 구현(내부 플레이어 이동 다리·본편 시각·광고 판정·회차 막기 이름표·페이지 데이터 구간·DOM 선택자)과 그 테스트는 플랫폼 내부 구현이라 공개 저장소에서 제외했습니다. 공통부(`index.ts`·`platform.ts`·`channels.ts`·`commands.ts`·`input-guard.ts`·`video-watcher.ts`·`standard-video.ts`)는 남겼습니다.

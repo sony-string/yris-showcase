@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "csh-fe/music-releases",
+  "title": "FE · 삽입곡 정리 (Music Releases)",
+  "description": "fold와 시즌 헤더 보정이 끝난 음악 카드 view.",
+  "type": "object",
+  "required": [
+    "seasonId",
+    "episodeId",
+    "episodeAbsolute",
+    "music"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "seasonId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "episodeId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "episodeAbsolute": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "music": {
+      "type": "array",
+      "description": "그 회차에 나온 곡 배열. **경계 회차가 방영 범위(첫 회차~마지막 회차) 안에 든 곡만** 싣는다 — 범위 안에서 분량 때문에 OP·ED가 생략된 회차도 구분하지 않고 그 곡을 싣는다(범위 기준). 범위가 끝난 곡은 빠지고, 어느 곡의 범위에도 들지 않는 회차는 빈 배열이다. **배열 순서 = OP → ED → 그 밖(삽입곡), 같은 종류 안에서는 첫 등장 회차 내림차순(최신 먼저)** 이며 개수는 운영 상한 M으로 절단된다(파이프라인 보장 — 안전장치). FE는 받은 순서·개수를 그대로 렌더하며 재정렬·재절단하지 않는다. 다른 블록의 회차 오름차순 조항은 이 배열에 적용되지 않는다.",
+      "items": {
+        "type": "object",
+        "required": [
+          "title",
+          "type",
+          "youtubeLink",
+          "spotifyLink"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "곡명. **카탈로그 원제 그대로**이며 언어별 뷰에서도 번역·음차하지 않고, 글로서리 표기 통일·이름 가림도 적용하지 않는다(고유명 — 그 회차 크레딧에 이미 나온 공개 정보). 이 값이 링크 검색 질의의 절반이자 승인 링크 조회의 대조 축이라, 옮겨 적으면 그 뷰의 링크가 원곡을 가리키지 못한다."
+          },
+          "type": {
+            "type": "string"
+          },
+          "youtubeLink": {
+            "type": "string",
+            "description": "곡의 YouTube URL. 검수 승인(approved·manual) 링크가 있으면 그 URL, 없으면(운영자 미입력 포함) fallback 검색 URL을 결정적으로 생성해 채운다 — `https://www.youtube.com/results?search_query=<가수>+<곡명>`(공백은 `+` 결합, 가수 미상이면 곡명만). fallback이 상시 생성 가능하므로 이 필드는 항상 채워진다."
+          },
+          "spotifyLink": {
+            "type": "string",
+            "description": "곡의 Spotify URL. 검수 승인(approved·manual) 링크가 있으면 그 URL, 없으면(운영자 미입력 포함) fallback 검색 URL을 결정적으로 생성해 채운다 — `https://open.spotify.com/search/<가수> <곡명>`(YouTube와 동일 질의, percent-encoding `%20` · 가수 미상이면 곡명만). fallback이 상시 생성 가능하므로 이 필드는 항상 채워진다."
+          }
+        }
+      }
+    }
+  }
+}

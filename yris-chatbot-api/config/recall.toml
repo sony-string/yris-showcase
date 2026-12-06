@@ -1,0 +1,27 @@
+# 회차 추론 엔진 모델 설정 — ARCH-FDH-112 LD-10·LD-16, SPEC-FDH-112-engine §3.9.
+#
+# 이 파일은 이미지에 실린다(Dockerfile). infra는 모델 값을 주입하지 않는다 — 모델 교체는 이 파일을
+# 바꾸는 PR로만 일어나고, 그 PR은 모델 층 Eval 결과 첨부가 머지 조건이다(ARCH §10 회귀 게이트,
+# engine §4.4). 코드 기본값은 없다 — 키가 하나라도 비면 엔진이 기동하지 않는다.
+#
+# ①·④는 같은 OpenAI 모델(LD-10). 임베딩 모델·차원은 코퍼스 행(`contract.v_recall_chunk`의
+# model·dimension)과 같아야 한다 — 다르면 모든 작품이 0행이라 「미지원 작품」이 된다(SD-14 대가).
+# judge는 ④와 다른 모델(P5)이고 Eval 전용이다 — 엔진은 [judge]를 읽지 않는다.
+
+[topic]
+model = "gpt-6-luna"
+effort = "low"
+
+[verify]
+model = "gpt-6-luna"
+effort = "low"
+
+[embed]
+model = "text-embedding-3-large"
+dimension = 3072
+
+[judge]
+model = "gpt-5.6-terra"
+effort = "low"
+retries = 2
+min_score = 1

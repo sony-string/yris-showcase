@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+
+# WXT 산출물·생성물
+.output/
+.wxt/
+stats.html
+stats-*.json
+web-ext.config.ts
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# 환경 변수 — 모드별 공개값(.env.development·.env.production)은 추적하고, 개인 덮어쓰기만 뺀다.
+.env
+.env.local
+.env.*.local
+
+# 개발 확장 키 — 개인키는 레포에 두지 않는다(공개키만 wxt.config.ts에 있다).
+*.pem
+
+# Test artifacts
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# TypeScript build info
+*.tsbuildinfo
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.sw?
+.gstack/
